@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
+	import X from '@lucide/svelte/icons/x';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
@@ -13,12 +14,13 @@
 	interface Props {
 		open: boolean;
 		tags: Tag[];
-		/** Tags the selected media already have. Hidden from the list. */
+		/** Tags the selected media already have. Listed first; click removes. */
 		assignedIds?: ReadonlySet<string>;
 		title?: string;
 		oncancel: () => void;
 		onpick: (tag: Tag) => void | Promise<void>;
 		oncreate: (name: string) => void | Promise<void>;
+		onremove: (tag: Tag) => void | Promise<void>;
 	}
 
 	let {
@@ -28,17 +30,19 @@
 		title = 'Add tag',
 		oncancel,
 		onpick,
-		oncreate
+		oncreate,
+		onremove
 	}: Props = $props();
 
 	let query = $state('');
 	let busy = $state(false);
 	let sessionIds = $state<string[]>([]);
 
-	const excludeIds = $derived(new Set([...assignedIds, ...sessionIds]));
-	const suggestions = $derived(rankTagSuggestions(tags, { query, excludeIds }));
+	const assignedNow = $derived(new Set([...assignedIds, ...sessionIds]));
+	const ranked = $derived(rankTagSuggestions(tags, { query }));
+	const assignedTags = $derived(ranked.filter((tag) => assignedNow.has(tag.id)));
+	const suggestions = $derived(ranked.filter((tag) => !assignedNow.has(tag.id)));
 	const createName = $derived(canCreateTag(tags, query) ? query.trim() : null);
-	const hasTags = $derived(tags.some((tag) => tag.kind === 'tag'));
 
 	function resetOnOpen(node: HTMLElement) {
 		query = '';
@@ -66,10 +70,14 @@
 		sessionIds = [...sessionIds, tagId];
 	}
 
+	function forgetPick(tagId: string) {
+		sessionIds = sessionIds.filter((id) => id !== tagId);
+	}
+
 	function onSearchKeydown(e: KeyboardEvent) {
 		if (e.key !== 'Enter') return;
 		e.preventDefault();
-		const action = tagEnterAction(tags, query, { excludeIds });
+		const action = tagEnterAction(tags, query, { excludeIds: assignedNow });
 		if (!action) return;
 		if (action.type === 'pick') {
 			void run(async () => {
@@ -93,8 +101,7 @@
 				<Dialog.Header>
 					<Dialog.Title>{title}</Dialog.Title>
 					<Dialog.Description>
-						Pick multiple tags. The most used tags are listed first. Type to search or add a new
-						one, then Cancel when done.
+						Assigned tags listed first, click to remove. Pick more, Cancel when done.
 					</Dialog.Description>
 				</Dialog.Header>
 				<div class="relative mt-3">
@@ -115,6 +122,32 @@
 			</header>
 
 			<ScrollArea class="min-h-0 flex-1">
+				{#if assignedTags.length}
+					<p class="text-muted-foreground px-3 pt-1 text-xs font-semibold tracking-wide uppercase">
+						Assigned
+					</p>
+					<ul class="flex w-full flex-col px-2 py-2" aria-label="Assigned tags">
+						{#each assignedTags as tag (tag.id)}
+							<li>
+								<button
+									type="button"
+									class="hover:bg-muted flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left disabled:opacity-60"
+									disabled={busy}
+									aria-label={`Remove tag ${tag.name}`}
+									onclick={() =>
+										run(async () => {
+											await onremove(tag);
+											forgetPick(tag.id);
+										})}
+								>
+									<span class="min-w-0 flex-1 truncate">{tag.name}</span>
+									<X class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+									<Badge variant="secondary" class="shrink-0">{tag.media_count ?? 0}</Badge>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 				<ul class="flex w-full flex-col px-2 py-2" aria-label="Tag suggestions">
 					{#if createName}
 						<li>
@@ -147,13 +180,9 @@
 						</li>
 					{/each}
 				</ul>
-				{#if !createName && suggestions.length === 0}
+				{#if !createName && suggestions.length === 0 && assignedTags.length === 0}
 					<p class="text-muted-foreground px-5 py-8 text-center text-sm">
-						{hasTags && !query.trim()
-							? 'This media already has every tag.'
-							: hasTags
-								? 'No tags match your search.'
-								: 'No tags yet. Type a name to create one.'}
+						No tags yet. Type a name to create one.
 					</p>
 				{/if}
 			</ScrollArea>

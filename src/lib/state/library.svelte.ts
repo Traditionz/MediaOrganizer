@@ -1,6 +1,7 @@
 import type { Album, LibraryAlbumFilter, MediaItem, Profile, Tag } from '$lib/types';
 import { defaultActiveAlbum } from '$lib/config/defaults';
 import { pasteTargetAlbumId as resolvePasteTargetAlbumId } from '$lib/media/filter.js';
+import { mediaIsUntagged } from '$lib/media/libraryNav.js';
 import type { MediaSortBy, MediaSortDir } from '$lib/media/sort.js';
 import { MEDIA_PAGE_SIZE, type MediaListPage } from '$lib/media/page';
 import {
@@ -99,8 +100,12 @@ export class LibraryState {
 
 	constructor(private readonly prefs: PreferencesState) {}
 
-	/** Server already filtered/sorted — expose current view list. */
-	readonly filteredMedia = $derived(this.activeAlbum === 'trash' ? this.trash : this.media);
+	/** Server already filtered/sorted — still hide people/tags from Untagged after local upserts. */
+	readonly filteredMedia = $derived.by(() => {
+		if (this.activeAlbum === 'trash') return this.trash;
+		if (this.activeAlbum === 'untagged') return this.media.filter((item) => mediaIsUntagged(item));
+		return this.media;
+	});
 
 	sync(data: LibraryLoad) {
 		const prevProfileId = this.activeProfile?.id ?? null;
@@ -429,7 +434,11 @@ export class LibraryState {
 		this.loadingMore = true;
 		const epoch = this.queryEpoch;
 		try {
-			const res = await fetch(this.buildListUrl({ offset: this.media.length, trash: false }));
+			// Offset by what still matches the view: items tagged while in Untagged have left the server's list,
+			// so offsetting by everything loaded skipped that many untagged items.
+			const res = await fetch(
+				this.buildListUrl({ offset: this.filteredMedia.length, trash: false })
+			);
 			const page = await readListPage(res, this.pageSize);
 			// The filter changed mid-request: this page belongs to the old query.
 			if (epoch !== this.queryEpoch) return;

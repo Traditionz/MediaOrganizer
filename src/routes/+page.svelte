@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { PageData } from './$types';
 	import type { LibraryAlbumFilter, MediaItem } from '$lib/types';
 	import { invalidateAll } from '$app/navigation';
@@ -182,6 +182,20 @@
 		};
 		viewport.addEventListener('scroll', onScroll, { passive: true });
 		return () => viewport.removeEventListener('scroll', onScroll);
+	});
+
+	// Scrolling is the only other trigger, so a page that doesn't fill the viewport (Untagged hiding
+	// items tagged since the load, a tall window) never loaded the rest. Keep loading until it scrolls.
+	$effect(() => {
+		const viewport = selection.contentEl;
+		const shown = library.filteredMedia.length;
+		if (!viewport || !library.hasMore || library.loadingQuery || library.loadingMore) return;
+		void tick().then(() => {
+			const remaining = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+			if (remaining < 900 && library.hasMore && shown === library.filteredMedia.length) {
+				library.loadMore().catch(reportLoadError);
+			}
+		});
 	});
 
 	syncLibraryFromLoad(library, () => libraryLoadFromPageData(data));
@@ -825,6 +839,11 @@
 	async function handleTagCreate(name: string) {
 		const ids = ui.tagPicker.mediaIds;
 		await assignTagByName(ids, name, 'tag');
+	}
+
+	async function handleTagRemove(tag: { id: string }) {
+		const ids = ui.tagPicker.mediaIds;
+		await unassignTag(ids, tag.id);
 	}
 
 	/** Tags every picked item already has. */
@@ -1819,6 +1838,7 @@
 		oncancel={() => ui.closeTagPicker()}
 		onpick={handleTagPick}
 		oncreate={handleTagCreate}
+		onremove={handleTagRemove}
 	/>
 {/if}
 

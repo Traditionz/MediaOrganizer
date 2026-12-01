@@ -6,6 +6,7 @@ import {
 	isLibraryViewId,
 	isSpecialLibraryFilter,
 	mediaMatchesLibraryView,
+	mediaIsUntagged,
 	hasTagFilter,
 	parseTagFilterId,
 	parseTagFilterIds,
@@ -116,6 +117,18 @@ describe('library nav', () => {
 				now
 			)
 		).toBe(false);
+		expect(
+			mediaMatchesLibraryView(
+				{ created_at: 't', album_ids: [], tags: [{ kind: 'person' }] },
+				'untagged',
+				now
+			)
+		).toBe(false);
+		expect(mediaIsUntagged({ tags: undefined })).toBe(true);
+		expect(mediaIsUntagged({ tags: [] })).toBe(true);
+		expect(mediaIsUntagged({ tags: [{ kind: 'person' }] })).toBe(false);
+		expect(mediaIsUntagged({ tags: [{ kind: 'tag' }, { kind: 'person' }] })).toBe(false);
+		expect(mediaIsUntagged({ tags: [{ kind: 'other' }] })).toBe(true);
 		expect(
 			mediaMatchesLibraryView(
 				{ created_at: 't', album_ids: [], gps_lat: 1, gps_lng: 2 },

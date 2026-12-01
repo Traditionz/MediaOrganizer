@@ -218,6 +218,55 @@ describe('LibraryState', () => {
 		expect(library.media[0]?.has_thumbnail).toBeUndefined();
 	});
 
+	test('untagged view hides items with people names', () => {
+		const { library } = createAppState(
+			testLoad({
+				media: [
+					testMedia({ id: 'plain' }),
+					testMedia({
+						id: 'named',
+						tags: [{ id: 't1', name: 'Ada', kind: 'person' }]
+					}),
+					testMedia({
+						id: 'tagged',
+						tags: [{ id: 't2', name: 'night', kind: 'tag' }]
+					})
+				]
+			})
+		);
+		library.setActiveAlbum('untagged');
+		expect(library.filteredMedia.map((item) => item.id)).toEqual(['plain']);
+		library.upsertMedia([
+			testMedia({
+				id: 'plain',
+				tags: [{ id: 't1', name: 'Ada', kind: 'person' }]
+			})
+		]);
+		expect(library.filteredMedia).toEqual([]);
+	});
+
+	test('untagged loadMore offsets by items still untagged, not everything loaded', async () => {
+		const urls: string[] = [];
+		restore = installFetch(async (input) => {
+			urls.push(String(input instanceof Request ? input.url : input));
+			return jsonResponse({ items: [mediaJson(testMedia({ id: 'next' }))], total: 3 });
+		});
+		const { library } = createAppState(
+			testLoad({
+				media: [testMedia({ id: 'a' }), testMedia({ id: 'b' })],
+				mediaHasMore: true
+			})
+		);
+		library.setActiveAlbum('untagged');
+		library.hasMore = true;
+		// "a" got a person while in Untagged: the server no longer lists it, so page 2 starts at 1.
+		library.upsertMedia([
+			testMedia({ id: 'a', tags: [{ id: 't1', name: 'Ada', kind: 'person' }] })
+		]);
+		await library.loadMore();
+		expect(new URL(urls.at(-1) ?? '', 'http://x').searchParams.get('offset')).toBe('1');
+		expect(library.filteredMedia.map((item) => item.id)).toEqual(['b', 'next']);
+	});
 	test('loadedMedia skips unknown ids', () => {
 		const { library } = createAppState(testLoad());
 		expect(library.loadedMedia(['m1', 'nope']).map((item) => item.id)).toEqual(['m1']);

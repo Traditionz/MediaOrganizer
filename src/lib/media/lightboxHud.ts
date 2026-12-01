@@ -26,3 +26,15 @@ export function lightboxFavoriteChipClass(favorite: boolean): string {
 export function lightboxInfoChipClass(showInfo: boolean): string {
 	return showInfo ? `${LIGHTBOX_CHIP_BASE} ${LIGHTBOX_CHIP_ACTIVE}` : LIGHTBOX_CHIP_BASE;
 }
+
+/** Names of media tags of one kind, comma-separated. Empty if none. */
+export function joinMediaTagNames(
+	tags: ReadonlyArray<{ name: string; kind: string }> | undefined,
+	kind: 'tag' | 'person'
+): string {
+	if (!tags?.length) return '';
+	return tags
+		.filter((t) => t.kind === kind)
+		.map((t) => t.name)
+		.join(', ');
+}

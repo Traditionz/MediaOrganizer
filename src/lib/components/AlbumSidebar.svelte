@@ -41,7 +41,7 @@
 		profiles: Profile[];
 		profileBusy?: boolean;
 		onselect: (albumId: LibraryAlbumFilter) => void;
-		oncreate: (name: string) => Promise<void>;
+		oncreate: (name: string) => Promise<Album | null | void>;
 		ondelete: (id: string) => Promise<void>;
 		onrename: (id: string, name: string) => Promise<void>;
 		onduplicate: (id: string) => Promise<void>;

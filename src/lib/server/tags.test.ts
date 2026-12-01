@@ -54,6 +54,7 @@ describe('tags', () => {
 		});
 		assignTags(profileId, [media.id], tag.id);
 		assignTags(profileId, [media.id], person.id);
+		expect(listMedia(profileId, { albumId: 'untagged' }).total).toBe(0);
 		expect(listTags(profileId).find((t) => t.id === tag.id)?.media_count).toBe(1);
 		expect(
 			listMedia(profileId, { albumId: tagFilterIds([tag.id]) }).items.map((m) => m.id)
@@ -62,6 +63,12 @@ describe('tags', () => {
 		expect(listMedia(profileId, { albumId: `tag:${tag.id},missing` }).total).toBe(0);
 		unassignTags(profileId, [media.id], tag.id);
 		expect(listTags(profileId).find((t) => t.id === tag.id)?.media_count).toBe(0);
+		expect(listMedia(profileId, { albumId: 'untagged' }).total).toBe(0);
+		unassignTags(profileId, [media.id], person.id);
+		expect(listMedia(profileId, { albumId: 'untagged' }).items.map((m) => m.id)).toEqual([
+			media.id
+		]);
+		assignTags(profileId, [media.id], person.id);
 		assignTags(profileId, [media.id], tag.id);
 		expect(() => renameTag(profileId, person.id, 'Coast')).toThrow('already exists');
 		expect(() => assignTags(profileId, [media.id], 'missing')).toThrow('not found');

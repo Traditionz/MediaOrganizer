@@ -4,6 +4,7 @@ import {
 	LIGHTBOX_CHIP_BASE,
 	LIGHTBOX_CLOSE_CHIP,
 	LIGHTBOX_ICON_CHIP,
+	joinMediaTagNames,
 	lightboxActionChipClass,
 	lightboxFavoriteChipClass,
 	lightboxInfoChipClass
@@ -43,5 +44,39 @@ describe('lightboxActionChipClass', () => {
 		expect(lightboxActionChipClass()).toBe(LIGHTBOX_CHIP_BASE);
 		expect(LIGHTBOX_CLOSE_CHIP).toBe(LIGHTBOX_ICON_CHIP);
 		expect(LIGHTBOX_CLOSE_CHIP).toContain('size-8');
+	});
+});
+
+describe('joinMediaTagNames', () => {
+	test('empty when tags missing or none', () => {
+		expect(joinMediaTagNames(undefined, 'tag')).toBe('');
+		expect(joinMediaTagNames(undefined, 'person')).toBe('');
+		expect(joinMediaTagNames([], 'tag')).toBe('');
+		expect(joinMediaTagNames([], 'person')).toBe('');
+	});
+
+	test('tags-only lists tag names and skips people', () => {
+		const tags = [
+			{ name: 'night', kind: 'tag' },
+			{ name: 'street', kind: 'tag' }
+		];
+		expect(joinMediaTagNames(tags, 'tag')).toBe('night, street');
+		expect(joinMediaTagNames(tags, 'person')).toBe('');
+	});
+
+	test('people-only lists person names and skips tags', () => {
+		const tags = [{ name: 'Ada', kind: 'person' }];
+		expect(joinMediaTagNames(tags, 'person')).toBe('Ada');
+		expect(joinMediaTagNames(tags, 'tag')).toBe('');
+	});
+
+	test('mixed splits kinds', () => {
+		const tags = [
+			{ name: 'Ada', kind: 'person' },
+			{ name: 'night', kind: 'tag' },
+			{ name: 'Bob', kind: 'person' }
+		];
+		expect(joinMediaTagNames(tags, 'tag')).toBe('night');
+		expect(joinMediaTagNames(tags, 'person')).toBe('Ada, Bob');
 	});
 });

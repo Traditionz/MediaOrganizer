@@ -49,7 +49,7 @@ export function tagFilterId(tagId: string): string {
 }
 
 /** Encode one or more tag/person ids. Empty → `all`. */
-export function tagFilterIds(tagIds: readonly string[]): LibraryAlbumFilter {
+export function tagFilterIds(tagIds: readonly string[]): string {
 	const unique: string[] = [];
 	const seen = new Set<string>();
 	for (const id of tagIds) {
@@ -129,13 +129,20 @@ export type LibraryViewMatchItem = {
 	album_ids: string[];
 };
 
+/** True when item has no tags and no people names assigned. */
+export function mediaIsUntagged(item: { tags?: Array<{ kind: string }> | undefined }): boolean {
+	const tags = item.tags;
+	if (!tags?.length) return true;
+	return !tags.some((tag) => tag.kind === 'tag' || tag.kind === 'person');
+}
+
 export function mediaMatchesLibraryView(
 	item: LibraryViewMatchItem,
 	view: LibraryRuleViewId,
 	nowMs: number
 ): boolean {
 	if (view === 'favorites') return item.favorite === true;
-	if (view === 'untagged') return !item.tags?.length;
+	if (view === 'untagged') return mediaIsUntagged(item);
 	if (view === 'map') return item.gps_lat != null && item.gps_lng != null;
 	const iso = (
 		item.captured_at && item.captured_at.length >= 10 ? item.captured_at : item.created_at

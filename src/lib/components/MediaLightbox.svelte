@@ -21,6 +21,7 @@
 		resolveLightboxNeighbor
 	} from '$lib/media/lightboxNav';
 	import {
+		joinMediaTagNames,
 		lightboxActionChipClass,
 		lightboxFavoriteChipClass,
 		lightboxInfoChipClass,
@@ -328,9 +329,15 @@
 								<dt class="text-white/55">SHA-256</dt>
 								<dd class="min-w-0 break-all">{current.content_hash}</dd>
 							{/if}
-							{#if current.tags?.length}
+							{const tagNames = $derived(joinMediaTagNames(current.tags, 'tag'))}
+							{const peopleNames = $derived(joinMediaTagNames(current.tags, 'person'))}
+							{#if tagNames}
 								<dt class="text-white/55">Tags</dt>
-								<dd class="min-w-0">{current.tags.map((t) => t.name).join(', ')}</dd>
+								<dd class="min-w-0">{tagNames}</dd>
+							{/if}
+							{#if peopleNames}
+								<dt class="text-white/55">People</dt>
+								<dd class="min-w-0">{peopleNames}</dd>
 							{/if}
 							<dt class="text-white/55">File</dt>
 							<dd class="min-w-0">

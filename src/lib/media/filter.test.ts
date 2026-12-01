@@ -116,6 +116,11 @@ describe('media filter', () => {
 					{ id: 't1', name: 'beach', kind: 'tag' },
 					{ id: 't2', name: 'Ada', kind: 'person' }
 				]
+			}),
+			makeMediaItem({
+				id: 'named',
+				created_at: '2020-01-01T00:00:00Z',
+				tags: [{ id: 't2', name: 'Ada', kind: 'person' }]
 			})
 		];
 		const prefs = {

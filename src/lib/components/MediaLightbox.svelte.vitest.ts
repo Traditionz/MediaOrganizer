@@ -46,7 +46,7 @@ describe('MediaLightbox', () => {
 			gps_lat: 1.23,
 			gps_lng: 4.56,
 			content_hash: 'abc',
-			tags: [testTag],
+			tags: [testTag, { id: 'tg1', name: 'night', kind: 'tag' as const }],
 			album_names: ['Trip']
 		});
 		await render(MediaLightbox, {
@@ -73,7 +73,15 @@ describe('MediaLightbox', () => {
 		await expect.element(page.getByText('Canon R5')).toBeVisible();
 		await expect.element(page.getByText(/1\.23000/)).toBeVisible();
 		await expect.element(page.getByText('abc')).toBeVisible();
+		await expect.element(page.getByText('night')).toBeVisible();
 		await expect.element(page.getByText('Ada')).toBeVisible();
+		await expect.element(page.getByText('People')).toBeVisible();
+		await expect.element(page.getByText('Tags')).toBeVisible();
+		const tagsDt = [...document.querySelectorAll('dt')].find((el) => el.textContent === 'Tags');
+		expect(tagsDt?.nextElementSibling?.textContent).toBe('night');
+		expect(tagsDt?.nextElementSibling?.textContent).not.toContain('Ada');
+		const peopleDt = [...document.querySelectorAll('dt')].find((el) => el.textContent === 'People');
+		expect(peopleDt?.nextElementSibling?.textContent).toBe('Ada');
 		await page.getByRole('button', { name: 'Apply crop' }).click();
 		expect(crops).toEqual(['m1']);
 		document.querySelector<HTMLButtonElement>('[aria-label="Close"]')?.click();
@@ -268,10 +276,17 @@ describe('MediaLightbox', () => {
 		await info.click();
 		await expect.element(page.getByText('X9')).not.toBeInTheDocument();
 
-		await screen.rerender({ item: testMedia({ id: 'm2', original_name: 'plain.jpg' }) });
+		await screen.rerender({
+			item: testMedia({ id: 'm2', original_name: 'plain.jpg', tags: [testTag] })
+		});
 		await expect.element(page.getByRole('dialog', { name: 'plain.jpg' })).toBeVisible();
 		await info.click();
 		await expect.element(page.getByText('image/jpeg · 100×80')).toBeVisible();
+		await expect.element(page.getByText('People')).toBeVisible();
+		await expect.element(page.getByText('Ada')).toBeVisible();
+		expect([...document.querySelectorAll('dt')].some((el) => el.textContent === 'Tags')).toBe(
+			false
+		);
 		await screen.rerender({ item: null });
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
 	});

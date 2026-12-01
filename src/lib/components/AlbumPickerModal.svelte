@@ -122,7 +122,7 @@
 	}
 
 	function jumpToLetter(letter: string) {
-		if (!availableLetters.includes(letter) || !listEl) return;
+		if (!availableLetters.some((l) => l === letter) || !listEl) return;
 		const section = listEl.querySelector<HTMLElement>(`[data-letter="${letter}"]`);
 		section?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 		activeLetter = letter;

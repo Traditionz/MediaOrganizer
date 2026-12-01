@@ -19,13 +19,21 @@ function names() {
 	);
 }
 
+function assignedNames() {
+	return [...document.querySelectorAll('ul[aria-label="Assigned tags"] li')].map(
+		(li) => li.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+	);
+}
+
 function props(overrides: Record<string, unknown> = {}) {
 	const picked: string[] = [];
 	const created: string[] = [];
+	const removed: string[] = [];
 	let cancelled = 0;
 	return {
 		picked,
 		created,
+		removed,
 		get cancelled() {
 			return cancelled;
 		},
@@ -40,6 +48,9 @@ function props(overrides: Record<string, unknown> = {}) {
 			},
 			oncreate: (name: string) => {
 				created.push(name);
+			},
+			onremove: (t: Tag) => {
+				removed.push(t.id);
 			},
 			...overrides
 		}
@@ -69,10 +80,32 @@ describe('TagPickerModal', () => {
 		expect(names()).toEqual(['rare 0']);
 	});
 
-	test('hides tags the media already has', async () => {
+	test('lists assigned tags first; they are not in suggestions', async () => {
 		const { props: p } = props({ assignedIds: new Set(['t2']) });
 		await render(TagPickerModal, p);
+		expect(assignedNames()).toEqual(['beach 9']);
 		expect(names()).toEqual(['night 2', 'rare 0']);
+	});
+
+	test('clicking an assigned tag removes it and stays open', async () => {
+		const state = props({ assignedIds: new Set(['t1']) });
+		await render(TagPickerModal, state.props);
+		await page.getByRole('button', { name: 'Remove tag night' }).click();
+		await expect.poll(() => state.removed).toEqual(['t1']);
+		expect(state.cancelled).toBe(0);
+		await expect.element(page.getByRole('heading', { name: 'Add tag' })).toBeVisible();
+	});
+
+	test('picking then removing a tag returns it to suggestions', async () => {
+		const state = props();
+		await render(TagPickerModal, state.props);
+		await page.getByRole('button', { name: /night/ }).click();
+		await expect.poll(() => state.picked).toEqual(['t1']);
+		expect(names()).toEqual(['beach 9', 'rare 0']);
+		await page.getByRole('button', { name: 'Remove tag night' }).click();
+		await expect.poll(() => state.removed).toEqual(['t1']);
+		expect(state.cancelled).toBe(0);
+		expect(names()).toEqual(['beach 9', 'night 2', 'rare 0']);
 	});
 
 	test('search filters and offers to create a new name', async () => {
@@ -137,9 +170,11 @@ describe('TagPickerModal', () => {
 	test('empty messages', async () => {
 		const { props: p } = props({ assignedIds: new Set(['t1', 't2', 't3']) });
 		await render(TagPickerModal, p);
-		await expect.element(page.getByText('This media already has every tag.')).toBeVisible();
-		await page.getByRole('searchbox').fill('beach');
-		await expect.element(page.getByText('No tags match your search.')).toBeVisible();
+		await expect.element(page.getByRole('list', { name: 'Assigned tags' })).toBeVisible();
+		expect(document.body.textContent).not.toContain('This media already has every tag.');
+		expect(document.body.textContent).not.toContain('No tags match your search.');
+		await page.getByRole('searchbox').fill('zzzz');
+		await expect.element(page.getByRole('button', { name: /Create “zzzz”/ })).toBeVisible();
 	});
 
 	test('busy blocks a second pick; cancel fires; Escape dismisses when idle', async () => {

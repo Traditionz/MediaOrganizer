@@ -221,6 +221,7 @@ function buildMediaWhere(profileId: string, query: MediaQuery) {
 			if (query.albumId === 'favorites') {
 				clauses.push(eq(media.favorite, 1));
 			} else if (query.albumId === 'untagged') {
+				// media_tags holds both kind=tag and kind=person assignments.
 				clauses.push(notExists(db.select().from(mediaTags).where(eq(mediaTags.mediaId, media.id))));
 			} else if (query.albumId === 'map') {
 				clauses.push(and(isNotNull(media.gpsLat), isNotNull(media.gpsLng)));
