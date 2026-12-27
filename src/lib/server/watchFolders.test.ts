@@ -54,6 +54,19 @@ describe('watchFolders', () => {
 		expect(listWatchedFolders(profileId)).toHaveLength(0);
 	});
 
+	test('serializes overlapping scans so a file is imported once', async () => {
+		const dir = join(tmpdir(), `mo-watch-lock-${Date.now()}`);
+		dirs.push(dir);
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(join(dir, 'a.jpg'), 'hello-bytes');
+		addWatchedFolder(profileId, dir, true);
+		const [first, second] = await Promise.all([
+			scanWatchedFolders(profileId),
+			scanWatchedFolders(profileId)
+		]);
+		expect(first.imported.length + second.imported.length).toBe(1);
+	});
+
 	test('rejects data dir, skips nested when not recursive, skip-hash, missing folder', async () => {
 		expect(() => addWatchedFolder(profileId, DATA_DIR)).toThrow(
 			'Cannot watch the app data directory'

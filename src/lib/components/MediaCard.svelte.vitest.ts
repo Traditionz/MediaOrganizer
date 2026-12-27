@@ -306,10 +306,10 @@ describe('MediaCard', () => {
 			expect(el?.classList.contains('opacity-0')).toBe(true);
 			paintThumb(el!, () => Promise.resolve());
 			await expect.poll(() => el?.classList.contains('opacity-0')).toBe(false);
-			expect(el?.getAttribute('src')).toBe('/api/media/paint/thumbnail?v=0');
+			expect(el?.getAttribute('src')).toBe('/api/media/paint/thumbnail?v=0&s=12');
 			pending.release();
 			await new Promise((r) => setTimeout(r, 40));
-			expect(el?.getAttribute('src')).toBe('/api/media/paint/thumbnail?v=0');
+			expect(el?.getAttribute('src')).toBe('/api/media/paint/thumbnail?v=0&s=12');
 			expect(el?.classList.contains('opacity-0')).toBe(false);
 		} finally {
 			pending.release();
@@ -326,10 +326,12 @@ describe('MediaCard', () => {
 				props: { item: testMedia({ id: 'fresh', has_thumbnail: false }) }
 			});
 			await expect.poll(() => pending.posts.length).toBe(1);
-			expect(img()?.getAttribute('src')).toBe('/api/media/fresh/thumbnail?v=0');
+			expect(img()?.getAttribute('src')).toBe('/api/media/fresh/thumbnail?v=0&s=12');
 			expect(img()?.classList.contains('opacity-0')).toBe(true);
 			pending.release();
-			await expect.poll(() => img()?.getAttribute('src')).toBe('/api/media/fresh/thumbnail?v=1');
+			await expect
+				.poll(() => img()?.getAttribute('src'))
+				.toBe('/api/media/fresh/thumbnail?v=1&s=12');
 			expect(img()?.classList.contains('opacity-0')).toBe(true);
 		} finally {
 			pending.release();
@@ -391,7 +393,7 @@ describe('MediaCard', () => {
 			el.dispatchEvent(new Event('error'));
 			finish();
 			await new Promise((r) => setTimeout(r, 20));
-			expect(el.getAttribute('src')).toBe('/api/media/m1/thumbnail?v=1');
+			expect(el.getAttribute('src')).toBe('/api/media/m1/thumbnail?v=1&s=12');
 			expect(el.classList.contains('opacity-0')).toBe(true);
 		} finally {
 			unblock();
@@ -409,9 +411,9 @@ describe('MediaCard', () => {
 				img()?.dispatchEvent(new Event('error'));
 				return img()?.getAttribute('src');
 			})
-			.toBe('/api/media/m1');
+			.toBe('/api/media/m1?s=12');
 		img()?.dispatchEvent(new Event('error'));
-		expect(img()?.getAttribute('src')).toBe('/api/media/m1');
+		expect(img()?.getAttribute('src')).toBe('/api/media/m1?s=12');
 		img()?.removeAttribute('src');
 		img()?.dispatchEvent(new Event('error'));
 		expect(img()?.getAttribute('src')).toBeNull();

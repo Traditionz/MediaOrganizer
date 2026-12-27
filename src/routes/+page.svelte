@@ -20,18 +20,26 @@
 	import TransferPanel from '$lib/components/TransferPanel.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
+	import { Spinner } from '$lib/components/ui/spinner/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
+	import Images from '@lucide/svelte/icons/images';
 	import { isInternalDragActive } from '$lib/dragSession';
 	import { type DragZoneHost } from '$lib/dragUpload';
 	import { asFiniteNumber, asPlainObject, eventTargetHtml, own, ownString } from '$lib/parse';
 	import { isCopyableTextSelection, readTextSelection } from '$lib/media/copyableText';
 	import {
+		cutPasteAlbumOps,
+		deletedIdsFromResponse,
+		folderImportSummary,
+		parseFolderImportErrors,
+		parseFolderImportSkippedCount,
 		parseImportedMedia,
 		parseMediaItem,
 		parseMediaItems,
 		parseOkMediaItems,
 		parseTag,
-		tagsWithUpsert
+		tagsWithUpsert,
+		watchedImportSummary
 	} from '$lib/library/mutationHandlers';
 	import { invertUndo, type UndoAction } from '$lib/media/undo';
 	import { resolveLibraryHotkey, nextGridSelectionId } from '$lib/media/libraryHotkeys';
@@ -616,14 +624,19 @@
 				const body = await res.json().catch(() => ({}));
 				throw new Error(body.message || 'Import failed');
 			}
-			const imported = parseImportedMedia(await res.json());
+			const payload = await res.json();
+			const imported = parseImportedMedia(payload);
+			const skipped = parseFolderImportSkippedCount(payload);
+			const errors = parseFolderImportErrors(payload);
 			library.prependMedia(imported);
 			await refreshAlbumsAndCounts();
 			ui.closePromptModal();
-			ui.convertResultMessage =
-				imported.length === 1
-					? 'Imported 1 file from folder.'
-					: `Imported ${imported.length} files from folder.`;
+			const summary = folderImportSummary(imported.length, skipped, errors.length);
+			if (errors.length && imported.length === 0) {
+				ui.errorMessage = errors[0] ?? summary;
+			} else {
+				ui.convertResultMessage = errors.length ? `${summary} ${errors[0]}` : summary;
+			}
 		} catch (err) {
 			ui.promptModalError = err instanceof Error ? err.message : 'Import failed';
 			ui.promptModalBusy = false;
@@ -646,7 +659,10 @@
 		if (!ui.clipboard?.ids.length) return;
 		const albumId = library.pasteTargetAlbumId();
 		if (ui.clipboard.mode === 'cut') {
-			if (albumId) await addMediaToAlbum(ui.clipboard.ids, albumId);
+			const ids = ui.clipboard.ids;
+			const ops = cutPasteAlbumOps(ui.clipboard.sourceAlbum, albumId);
+			if (ops.addTo) await addMediaToAlbum(ids, ops.addTo);
+			if (ops.removeFrom) await removeMediaFromAlbum(ids, ops.removeFrom);
 			ui.clipboard = null;
 			return;
 		}
@@ -720,6 +736,7 @@
 				mediaCount: count,
 				totalBytes: bytes,
 				missingCount: missing,
+				sizeMismatchCount: asFiniteNumber(own(body ?? {}, 'sizeMismatchCount')) ?? 0,
 				backedUp
 			});
 		} catch (err) {
@@ -945,14 +962,18 @@
 			body: JSON.stringify({ action: 'scan' })
 		});
 		if (!res.ok) return;
-		const imported = parseImportedMedia(await res.json());
+		const payload = await res.json();
+		const imported = parseImportedMedia(payload);
+		const skipped = parseFolderImportSkippedCount(payload);
+		const errors = parseFolderImportErrors(payload);
 		if (imported.length) {
 			library.prependMedia(imported);
 			await refreshAlbumsAndCounts();
-			ui.convertResultMessage =
-				imported.length === 1
-					? 'Watched folder imported 1 file.'
-					: `Watched folder imported ${imported.length} files.`;
+		}
+		if (imported.length || errors.length) {
+			const summary = watchedImportSummary(imported.length, skipped, errors.length);
+			if (errors.length && imported.length === 0) ui.errorMessage = errors[0] ?? summary;
+			else ui.convertResultMessage = errors.length ? `${summary} ${errors[0]}` : summary;
 		}
 	}
 
@@ -1027,7 +1048,7 @@
 			return;
 		}
 		if (id === 'cut') {
-			ui.setClipboard(ids, 'cut');
+			ui.setClipboard(ids, 'cut', library.pasteTargetAlbumId());
 			return;
 		}
 		if (id === 'paste') {
@@ -1183,7 +1204,7 @@
 			return;
 		}
 		if (action.kind === 'cut') {
-			ui.setClipboard([...selection.selectedIds], 'cut');
+			ui.setClipboard([...selection.selectedIds], 'cut', library.pasteTargetAlbumId());
 			return;
 		}
 		if (action.kind === 'paste') {
@@ -1337,12 +1358,18 @@
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ ids, permanent })
 		});
-		const payload = res.ok ? await res.json() : null;
+		if (!res.ok) {
+			const errBody = asPlainObject(await res.json().catch(() => null));
+			ui.errorMessage =
+				(errBody ? ownString(errBody, 'message') : null) || 'Failed to delete media';
+			return;
+		}
+		const payload = await res.json();
 		for (const mid of ids) selection.selectedIds.delete(mid);
 		selection.selectionAnchor = null;
 		if (permanent) {
-			const removed = parseIdsFromOk(payload);
-			library.removeMediaIds(removed.length ? removed : ids);
+			const removed = deletedIdsFromResponse(true, ids, parseIdsFromOk(payload));
+			if (removed) library.removeMediaIds(removed);
 		} else {
 			library.moveToTrash(parseOkMediaItems(payload));
 			if (recordUndo) undo.push({ kind: 'trash', ids });
@@ -1656,8 +1683,10 @@
 			<ScrollArea class="relative min-h-0 flex-1" bind:viewportRef={selection.contentEl}>
 				<div
 					bind:this={selectionSurface}
-					class="relative box-border min-h-full w-full p-4"
-					class:select-none={selection.selecting}
+					class={[
+						'relative box-border min-h-full w-full p-4',
+						{ 'select-none': selection.selecting }
+					]}
 					role="region"
 					aria-label="Media library"
 					onpointerdown={onContentPointerDown}
@@ -1674,15 +1703,23 @@
 							onopen={openMedia}
 						/>
 					{:else if library.filteredMedia.length === 0}
-						<div
-							class="text-muted-foreground flex h-full min-h-64 flex-col items-center justify-center text-center"
-						>
-							<p class="text-foreground/80 text-lg font-medium">
-								{emptyLibraryHeadline(prefs.searchQuery, library.activeAlbum)}
-							</p>
-							<p class="mt-1 max-w-sm text-sm">
-								{emptyLibraryDetail(prefs.searchQuery, library.activeAlbum)}
-							</p>
+						<div class="mo-empty-state" aria-live="polite">
+							{#if library.loadingQuery}
+								<Spinner class="text-muted-foreground size-6" />
+								<p class="text-muted-foreground mt-3 text-sm">Loading library…</p>
+							{:else}
+								<Images
+									class="text-muted-foreground/60 mb-3 size-10"
+									strokeWidth={1.25}
+									aria-hidden="true"
+								/>
+								<p class="text-foreground text-lg font-medium tracking-tight">
+									{emptyLibraryHeadline(prefs.searchQuery, library.activeAlbum)}
+								</p>
+								<p class="text-muted-foreground mt-1.5 max-w-sm text-sm leading-relaxed">
+									{emptyLibraryDetail(prefs.searchQuery, library.activeAlbum)}
+								</p>
+							{/if}
 						</div>
 					{:else if prefs.viewMode === 'grid'}
 						<MediaGrid
@@ -1706,6 +1743,15 @@
 							oncontextmenu={openMediaContextMenu}
 							onfavorite={(id, favorite) => setFavorite([id], favorite)}
 						/>
+					{/if}
+					{#if library.loadingMore}
+						<div
+							class="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm"
+							role="status"
+						>
+							<Spinner class="size-4" />
+							Loading more…
+						</div>
 					{/if}
 
 					{#if selection.selectionRect && selection.selecting}
@@ -1739,7 +1785,7 @@
 	<input
 		{@attach ui.attachFileInput}
 		type="file"
-		accept="image/*,video/*,.mp4,.m4v,.mov,.webm,.mkv"
+		accept="image/*,video/*,.mp4,.m4v,.mov,.webm,.avif,.bmp,.heic,.heif"
 		multiple
 		class="hidden"
 		onchange={(e) => {
@@ -1752,7 +1798,7 @@
 	<input
 		{@attach attachFolderInput}
 		type="file"
-		accept="image/*,video/*,.mp4,.m4v,.mov,.webm,.mkv"
+		accept="image/*,video/*,.mp4,.m4v,.mov,.webm,.avif,.bmp,.heic,.heif"
 		multiple
 		webkitdirectory
 		class="hidden"

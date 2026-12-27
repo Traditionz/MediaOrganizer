@@ -433,6 +433,12 @@ describe('LibraryState', () => {
 		expect(found['a.jpg']?.map((item) => item.id)).toEqual(['m1']);
 	});
 
+	test('lookupNames throws on failed response', async () => {
+		restore = installFetch(async () => jsonResponse({ message: 'Unauthorized' }, 401));
+		const { library } = createAppState(testLoad());
+		await expect(library.lookupNames(['a.jpg'])).rejects.toThrow(/Unauthorized/);
+	});
+
 	test('refresh helpers ignore bad payloads', async () => {
 		const app = createAppState(testLoad());
 		restore = installFetch(async (url) => {

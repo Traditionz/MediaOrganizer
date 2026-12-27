@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { missingFilesFromExists, totalStoredBytes, type IntegrityRow } from '$lib/media/integrity';
 import { decryptStoredName } from './nameCrypto';
-import { filePathForKey, getProfileDb, newId, profileDir } from './db';
+import { checkpointProfileWal, filePathForKey, getProfileDb, newId, profileDir } from './db';
 import { media } from './schema';
 import { copyFileSync } from 'node:fs';
 import { profileDbPath } from './dbUtil';
@@ -29,10 +29,21 @@ export function listIntegrityRows(profileId: string): IntegrityRow[] {
 export function scanLibraryHealth(profileId: string) {
 	const rows = listIntegrityRows(profileId);
 	const missing = missingFilesFromExists(rows, (key) => existsSync(filePathForKey(profileId, key)));
+	let sizeMismatchCount = 0;
+	for (const row of rows) {
+		const path = filePathForKey(profileId, row.storage_key);
+		if (!existsSync(path)) continue;
+		try {
+			if (statSync(path).size !== row.size) sizeMismatchCount += 1;
+		} catch {
+			sizeMismatchCount += 1;
+		}
+	}
 	return {
 		mediaCount: rows.length,
 		missing,
 		missingCount: missing.length,
+		sizeMismatchCount,
 		totalBytes: totalStoredBytes(rows)
 	};
 }
@@ -44,6 +55,7 @@ export type DatabaseBackup = {
 
 export function backupProfileDatabase(profileId: string): DatabaseBackup {
 	getProfileDb(profileId);
+	checkpointProfileWal(profileId);
 	const dir = join(profileDir(profileId), 'backups');
 	mkdirSync(dir, { recursive: true });
 	const stamp = new Date().toISOString().replaceAll(':', '-').replaceAll('.', '-');

@@ -545,6 +545,11 @@ export class LibraryState {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ action: 'lookup-names', names: unique })
 		});
+		if (!res.ok) {
+			const bag = asPlainObject(await readJsonValue(res).catch(() => undefined));
+			const message = bag ? ownString(bag, 'message') : null;
+			throw new Error(message ?? `Failed to look up names (${res.status})`);
+		}
 		const bag = asPlainObject(await readJsonValue(res));
 		if (!bag) return {};
 		const found = own(bag, 'found');

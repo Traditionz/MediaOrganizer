@@ -13,7 +13,7 @@ describe('mediaUtil', () => {
 	test('mediaCacheControl never caches videos or downloads', () => {
 		expect(mediaCacheControl('video/mp4', false)).toBe('no-store');
 		expect(mediaCacheControl('image/jpeg', true)).toBe('no-store');
-		expect(mediaCacheControl('image/jpeg', false)).toBe('private, max-age=3600');
+		expect(mediaCacheControl('image/jpeg', false)).toBe('private, max-age=0, must-revalidate');
 	});
 
 	test('normalizeCreated converts SQLite datetime to ISO', () => {

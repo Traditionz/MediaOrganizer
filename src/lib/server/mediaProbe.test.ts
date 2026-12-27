@@ -51,7 +51,7 @@ describe('mediaProbe', () => {
 		expect(readFileHead(big).length).toBe(256 * 1024);
 	});
 
-	test('probe jpeg keeps the file pixel size when EXIF orientation is set', async () => {
+	test('probe jpeg stores display size when EXIF orientation swaps axes', async () => {
 		const dir = join(tmpdir(), `mo-probe-orient-${Date.now()}`);
 		dirs.push(dir);
 		mkdirSync(dir, { recursive: true });
@@ -63,11 +63,11 @@ describe('mediaProbe', () => {
 			.toBuffer();
 		await sharp(raw).withMetadata({ orientation: 6 }).toFile(path);
 		const image = await probeImageExif(path);
-		expect(image.width).toBe(40);
-		expect(image.height).toBe(20);
+		expect(image.width).toBe(20);
+		expect(image.height).toBe(40);
 		const probed = await probeMediaFile(path, 'image', '2026-01-01T00:00:00.000Z');
-		expect(probed.width).toBe(40);
-		expect(probed.height).toBe(20);
+		expect(probed.width).toBe(20);
+		expect(probed.height).toBe(40);
 	});
 
 	test('probe missing image', async () => {

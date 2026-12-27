@@ -33,7 +33,7 @@ export function copyFileName(name: string): string {
  */
 export function mediaCacheControl(mimeType: string, asDownload: boolean): string {
 	if (asDownload || mimeType.startsWith('video/')) return 'no-store';
-	return 'private, max-age=3600';
+	return 'private, max-age=0, must-revalidate';
 }
 
 export function formatMediaBytes(n: number): string {

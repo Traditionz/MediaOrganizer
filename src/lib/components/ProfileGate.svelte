@@ -122,8 +122,8 @@
 	</div>
 	<div class="relative z-10 w-full max-w-md">
 		<div class="mb-10 text-center">
-			<h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Media Organizer</h1>
-			<p class="text-muted-foreground mt-3 text-sm">
+			<h1 class="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Media Organizer</h1>
+			<p class="text-muted-foreground mt-3 text-sm leading-relaxed text-pretty">
 				Choose a profile to continue, or create a new one. Passcodes are optional.
 			</p>
 		</div>
@@ -219,6 +219,15 @@
 					</ul>
 				</LiquidGlass>
 			</div>
+		{:else}
+			<LiquidGlass class="mb-6" radius={18}>
+				<div class="px-5 py-6 text-center">
+					<p class="text-foreground text-sm font-medium">No profiles yet</p>
+					<p class="text-muted-foreground mt-1.5 text-sm leading-relaxed text-pretty">
+						Create one below to start a private library on this device.
+					</p>
+				</div>
+			</LiquidGlass>
 		{/if}
 
 		{#if !unlocking}

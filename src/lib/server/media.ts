@@ -46,7 +46,7 @@ import {
 	normalizeViewCount,
 	parseContentLength
 } from './mediaUtil';
-import { decryptName, decryptStoredName, encryptName, nameLookupKey } from './nameCrypto';
+import { decryptStoredName, encryptName, nameLookupKey } from './nameCrypto';
 import {
 	dimensionsToStore,
 	isMeasuredPixelSize,
@@ -429,10 +429,16 @@ export function getMediaForServe(
 	}
 	const path = filePathForKey(profileId, row.storageKey);
 	if (!existsSync(path)) return null;
+	let diskSize = row.size;
+	try {
+		diskSize = statSync(path).size;
+	} catch {
+		return null;
+	}
 	return {
 		meta,
 		path,
-		size: row.size,
+		size: diskSize,
 		mimeType: row.mimeType,
 		originalName: meta.original_name
 	};
@@ -876,15 +882,11 @@ export async function compressMedia(
 	if (row.mediaType === 'video') assertPlayableVideo(path, picture.width, picture.height);
 
 	if (result.skipped && result.newSize === row.size) {
-		const renameMime =
-			(row.mediaType === 'video' && row.mimeType !== 'video/mp4') ||
-			(row.mediaType === 'image' &&
-				result.reason === 'Already AVIF' &&
-				row.mimeType !== 'image/avif');
+		const renameMime = result.mimeType !== row.mimeType;
 		const fixDims =
 			row.mediaType === 'video' && (picture.width !== row.width || picture.height !== row.height);
 		if (renameMime) {
-			const nextName = renameWithExt(decryptName(row.originalName), result.ext);
+			const nextName = renameWithExt(decryptStoredName(row.originalName), result.ext);
 			db.update(media)
 				.set({
 					mimeType: result.mimeType,
@@ -904,7 +906,7 @@ export async function compressMedia(
 	}
 
 	clearDerivedVideo(profileId, id);
-	const nextName = renameWithExt(decryptName(row.originalName), result.ext);
+	const nextName = renameWithExt(decryptStoredName(row.originalName), result.ext);
 	db.update(media)
 		.set({
 			size: result.newSize,
@@ -985,7 +987,7 @@ export function duplicateMedia(
 
 		const newMediaId = newId();
 		const src = filePathForKey(profileId, row.storageKey);
-		const copyName = copyFileName(decryptName(row.originalName));
+		const copyName = copyFileName(decryptStoredName(row.originalName));
 		const destKey = newMediaId;
 		const dest = filePathForKey(profileId, destKey);
 		if (!existsSync(src)) continue;
@@ -1175,10 +1177,6 @@ export function getThumbnailPath(profileId: string, id: string): PreviewThumbFil
 	}
 	const path = filePathForKey(profileId, row.thumbnailKey);
 	return { path, mime: 'image/jpeg' };
-}
-
-export function getPreviewThumbPath(profileId: string, id: string): PreviewThumbFile | null {
-	return getThumbnailPath(profileId, id);
 }
 
 export async function saveThumbnail(

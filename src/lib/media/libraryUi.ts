@@ -76,8 +76,13 @@ export function formatLibraryHealth(input: {
 	totalBytes: number;
 	missingCount: number;
 	backedUp: boolean;
+	sizeMismatchCount?: number;
 }): string {
-	const base = `Library: ${input.mediaCount} files, ${input.totalBytes} bytes stored, ${input.missingCount} missing.`;
+	const mismatch =
+		input.sizeMismatchCount && input.sizeMismatchCount > 0
+			? ` ${input.sizeMismatchCount} size mismatch(es).`
+			: '';
+	const base = `Library: ${input.mediaCount} files, ${input.totalBytes} bytes stored, ${input.missingCount} missing.${mismatch}`;
 	if (!input.backedUp) return base;
 	return `${base} Backup copy saved in profile backups folder.`;
 }

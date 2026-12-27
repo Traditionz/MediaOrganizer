@@ -64,8 +64,21 @@ export function stringList(value: JsonValue | undefined): string[] {
 	return out;
 }
 
+/** Thrown when `Request.json()` fails to parse. Routes map this to HTTP 400. */
+export class InvalidJsonError extends Error {
+	constructor() {
+		super('Invalid JSON');
+		this.name = 'InvalidJsonError';
+	}
+}
+
 export async function readJsonObject(request: Request): Promise<JsonObject | null> {
-	return asPlainObject(await request.json());
+	try {
+		return asPlainObject(await request.json());
+	} catch (err) {
+		if (err instanceof InvalidJsonError) throw err;
+		throw new InvalidJsonError();
+	}
 }
 
 export function eventHtml(e: Event): HTMLElement | null {

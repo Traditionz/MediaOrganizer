@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { clampCrop, isRotateDegrees, rotateSize } from './editGeometry';
+import {
+	clampCrop,
+	isRotateDegrees,
+	orientationSwapsAxes,
+	orientedPixelSize,
+	rotateSize
+} from './editGeometry';
 
 describe('edit geometry', () => {
 	test('rotateSize', () => {
@@ -8,6 +14,14 @@ describe('edit geometry', () => {
 		expect(rotateSize(100, 50, 90)).toEqual({ width: 50, height: 100 });
 		expect(rotateSize(100, 50, 270)).toEqual({ width: 50, height: 100 });
 		expect(rotateSize(100, 50, 180)).toEqual({ width: 100, height: 50 });
+	});
+
+	test('EXIF orientations 5–8 swap display axes', () => {
+		expect(orientationSwapsAxes(1)).toBe(false);
+		expect(orientationSwapsAxes(6)).toBe(true);
+		expect(orientedPixelSize(40, 20, 6)).toEqual({ width: 20, height: 40 });
+		expect(orientedPixelSize(40, 20, 1)).toEqual({ width: 40, height: 20 });
+		expect(orientedPixelSize(null, 20, 6)).toEqual({ width: null, height: 20 });
 	});
 
 	test('clampCrop pixels and fractions', () => {

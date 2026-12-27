@@ -10,6 +10,7 @@ struct ServerChild(Mutex<Option<Child>>);
 
 #[cfg(not(debug_assertions))]
 mod prod_server {
+	use std::io::{Read, Write};
 	use std::net::TcpStream;
 	use std::path::PathBuf;
 	use std::process::{Child, Command, Stdio};
@@ -29,10 +30,32 @@ mod prod_server {
 		.is_ok()
 	}
 
+	fn http_ready(addr: &str) -> bool {
+		let timeout = Duration::from_millis(250);
+		let Ok(mut stream) = TcpStream::connect_timeout(
+			&addr
+				.parse()
+				.unwrap_or_else(|_| "127.0.0.1:9".parse().unwrap()),
+			timeout,
+		) else {
+			return false;
+		};
+		let _ = stream.set_read_timeout(Some(timeout));
+		let _ = stream.set_write_timeout(Some(timeout));
+		if stream
+			.write_all(b"GET / HTTP/1.0\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+			.is_err()
+		{
+			return false;
+		}
+		let mut buf = [0u8; 12];
+		matches!(stream.read(&mut buf), Ok(n) if n >= 4 && buf.starts_with(b"HTTP"))
+	}
+
 	fn wait_for_http(url_host_port: &str, timeout: Duration) -> bool {
 		let start = Instant::now();
 		while start.elapsed() < timeout {
-			if port_open(url_host_port) {
+			if http_ready(url_host_port) {
 				return true;
 			}
 			thread::sleep(Duration::from_millis(150));
@@ -40,7 +63,7 @@ mod prod_server {
 		false
 	}
 
-	pub fn spawn_node_server(resource_dir: PathBuf) -> Result<Child, String> {
+	pub fn spawn_node_server(resource_dir: PathBuf, data_dir: PathBuf) -> Result<Child, String> {
 		let server_entry = resource_dir.join("server").join("index.js");
 		if !server_entry.is_file() {
 			return Err(format!(
@@ -49,7 +72,13 @@ mod prod_server {
 			));
 		}
 
-		let data_dir = resource_dir.join("data");
+		let probe = format!("127.0.0.1:{PROD_PORT}");
+		if port_open(&probe) {
+			return Err(format!(
+				"Port {PROD_PORT} is already in use. Close the other process or stop a previous Media Organizer instance."
+			));
+		}
+
 		std::fs::create_dir_all(&data_dir).map_err(|e| e.to_string())?;
 
 		Command::new("node")
@@ -105,7 +134,8 @@ pub fn run() {
 			#[cfg(not(debug_assertions))]
 			{
 				let resource_dir = app.path().resource_dir().map_err(|e| e.to_string())?;
-				let child = prod_server::spawn_node_server(resource_dir)?;
+				let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+				let child = prod_server::spawn_node_server(resource_dir, data_dir)?;
 				*app.state::<ServerChild>().0.lock().expect("server lock") = Some(child);
 				prod_server::wait_ready()?;
 			}

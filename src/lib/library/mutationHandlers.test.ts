@@ -2,15 +2,21 @@ import { describe, expect, test } from 'bun:test';
 import {
 	albumsWithoutId,
 	albumsWithUpsert,
+	cutPasteAlbumOps,
+	deletedIdsFromResponse,
 	existingIdsFromNameLookup,
+	folderImportSummary,
 	mediaWithRenamedTag,
 	parseAlbum,
+	parseFolderImportErrors,
+	parseFolderImportSkippedCount,
 	parseImportedMedia,
 	parseMediaItem,
 	parseMediaItems,
 	parseOkMediaItems,
 	parseTag,
-	tagsWithUpsert
+	tagsWithUpsert,
+	watchedImportSummary
 } from './mutationHandlers';
 import { parseJsonText } from '$lib/parse';
 
@@ -157,6 +163,34 @@ describe('parseImportedMedia', () => {
 	});
 });
 
+describe('folder import notices', () => {
+	test('summarizes imported, skipped, and errors', () => {
+		expect(folderImportSummary(1, 0, 0)).toBe('Imported 1 file from folder.');
+		expect(folderImportSummary(2, 1, 2)).toBe('Imported 2 files from folder. 1 skipped. 2 failed.');
+		expect(watchedImportSummary(1, 0, 1)).toBe('Watched folder imported 1 file. 1 failed.');
+		const payload = parseJsonText(
+			`{"imported":[],"skipped":["a.jpg"],"errors":[{"path":"b.mp4","message":"bad"}]}`
+		);
+		expect(parseFolderImportSkippedCount(payload)).toBe(1);
+		expect(parseFolderImportErrors(payload)).toEqual(['b.mp4: bad']);
+	});
+});
+
+describe('cut/paste and delete helpers', () => {
+	test('cut into another album removes from the source', () => {
+		expect(cutPasteAlbumOps('a1', 'a2')).toEqual({ addTo: 'a2', removeFrom: 'a1' });
+		expect(cutPasteAlbumOps('a1', 'a1')).toEqual({ addTo: 'a1', removeFrom: null });
+		expect(cutPasteAlbumOps('a1', null)).toEqual({ addTo: null, removeFrom: 'a1' });
+		expect(cutPasteAlbumOps(null, 'a2')).toEqual({ addTo: 'a2', removeFrom: null });
+	});
+
+	test('failed permanent delete does not remove ids', () => {
+		expect(deletedIdsFromResponse(false, ['a'], [])).toBeNull();
+		expect(deletedIdsFromResponse(true, ['a', 'b'], [])).toEqual(['a', 'b']);
+		expect(deletedIdsFromResponse(true, ['a'], ['a'])).toEqual(['a']);
+	});
+});
+
 describe('parseTag', () => {
 	test('parses tag and rejects junk', () => {
 		expect(
@@ -195,13 +229,13 @@ describe('mediaWithRenamedTag', () => {
 				`{"id":"m1","original_name":"a.jpg","mime_type":"image/jpeg","media_type":"image","album_ids":[],"album_names":[],"size":1,"width":1,"height":1,"duration":null,"view_count":0,"created_at":"t","tags":[{"id":"t1","name":"Old","kind":"tag"},{"id":"t2","name":"Keep","kind":"person"}]}`
 			)
 		);
-		expect(item).not.toBeNull();
-		const renamed = mediaWithRenamedTag([item!], 't1', 'New');
+		if (!item) throw new Error('expected media item');
+		const renamed = mediaWithRenamedTag([item], 't1', 'New');
 		expect(renamed[0]?.tags).toEqual([
 			{ id: 't1', name: 'New', kind: 'tag' },
 			{ id: 't2', name: 'Keep', kind: 'person' }
 		]);
-		const untouched = mediaWithRenamedTag([item!], 'missing', 'X');
+		const untouched = mediaWithRenamedTag([item], 'missing', 'X');
 		expect(untouched[0]).toBe(item);
 	});
 });

@@ -7,7 +7,8 @@ import {
 	removeWatchedFolder,
 	scanWatchedFolders
 } from '$lib/server/watchFolders';
-import { own, ownString, readJsonObject } from '$lib/parse';
+import { own, ownString } from '$lib/parse';
+import { readJsonBody } from '$lib/server/readJsonBody';
 
 function requireProfile(cookies: Parameters<RequestHandler>[0]['cookies']) {
 	const profile = resolveProfileFromCookies(cookies);
@@ -22,7 +23,7 @@ export const GET: RequestHandler = async ({ cookies }) => {
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
 	const profile = requireProfile(cookies);
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const action = body ? ownString(body, 'action') : null;
 
 	if (action === 'scan') {
@@ -55,7 +56,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 
 export const DELETE: RequestHandler = async ({ request, cookies }) => {
 	const profile = requireProfile(cookies);
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const id = body ? (ownString(body, 'id') ?? '') : '';
 	if (!id) throw error(400, 'Folder id is required');
 	removeWatchedFolder(profile.id, id);

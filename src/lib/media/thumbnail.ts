@@ -78,9 +78,17 @@ export function previewThumbTmpName(id: string): string {
 	return `${id}.thumb.tmp.jpg`;
 }
 
-export function galleryThumbUrl(id: string, epoch: number): string {
+export function galleryThumbUrl(id: string, epoch: number, revision = 0): string {
 	const v = Number.isFinite(epoch) ? epoch : 0;
+	const r = Number.isFinite(revision) && revision > 0 ? Math.floor(revision) : 0;
+	if (r > 0) return `/api/media/${id}/thumbnail?v=${v}&s=${r}`;
 	return `/api/media/${id}/thumbnail?v=${v}`;
+}
+
+export function galleryOriginalUrl(id: string, revision = 0): string {
+	const r = Number.isFinite(revision) && revision > 0 ? Math.floor(revision) : 0;
+	if (r > 0) return `/api/media/${id}?s=${r}`;
+	return `/api/media/${id}`;
 }
 
 export function galleryStillSrc(

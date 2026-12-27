@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { eq } from 'drizzle-orm';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -10,9 +11,20 @@ import {
 	listAlbums,
 	renameAlbum
 } from '$lib/server/albums';
-import { destroyProfileStorage, filePathForKey, newId, tmpPathForKey } from '$lib/server/db';
+import {
+	destroyProfileStorage,
+	filePathForKey,
+	getProfileDb,
+	newId,
+	tmpPathForKey
+} from '$lib/server/db';
 import { runFfmpeg } from '$lib/server/ffmpegMeta';
-import { resetNameCryptoKeyCache } from '$lib/server/nameCrypto';
+import {
+	NAME_CIPHER_PREFIX,
+	UNREADABLE_NAME,
+	resetNameCryptoKeyCache
+} from '$lib/server/nameCrypto';
+import { albums } from '$lib/server/schema';
 import {
 	addMediaToAlbum,
 	countAllMedia,
@@ -128,6 +140,22 @@ describe('albums + media I/O', () => {
 		const serve = getMediaForServe(profileId, item.id);
 		expect(serve?.size).toBe(item.size);
 		expect(serve?.originalName).toBe('z.jpg');
+
+		const path = filePathForKey(profileId, item.id);
+		writeFileSync(path, 'resized-on-disk-bytes');
+		const diskServe = getMediaForServe(profileId, item.id);
+		expect(diskServe?.size).toBe(statSync(path).size);
+		expect(diskServe?.size).not.toBe(item.size);
+	});
+
+	test('listAlbums survives corrupt encrypted names', () => {
+		const album = createAlbum(profileId, 'Keep');
+		const db = getProfileDb(profileId);
+		db.update(albums)
+			.set({ name: `${NAME_CIPHER_PREFIX}not-valid` })
+			.where(eq(albums.id, album.id))
+			.run();
+		expect(listAlbums(profileId).find((row) => row.id === album.id)?.name).toBe(UNREADABLE_NAME);
 	});
 
 	test('album membership, rename, duplicate media, trash lifecycle', async () => {

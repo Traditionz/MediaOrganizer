@@ -1,10 +1,11 @@
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import sharp from 'sharp';
 import { pickCapturedAt } from '$lib/media/captureDate';
 import { sha256File } from './sha256';
 import { parseExifBuffer, type ParsedExif } from '$lib/media/exifParse';
 import type { MediaType } from '$lib/types';
 import { probeFfmpegMeta } from './ffmpegMeta';
+import { orientedPixelSize } from '$lib/media/editGeometry';
 
 export type MediaProbe = {
 	hash: string;
@@ -39,10 +40,11 @@ export async function probeImageExif(
 	try {
 		const meta = await sharp(path, { failOn: 'none' }).metadata();
 		const exif = parseImageExifBytes(meta.exif);
+		const oriented = orientedPixelSize(meta.width ?? null, meta.height ?? null, meta.orientation);
 		return {
 			...exif,
-			width: meta.width ?? null,
-			height: meta.height ?? null
+			width: oriented.width,
+			height: oriented.height
 		};
 	} catch {
 		return { ...emptyExif(), width: null, height: null };
@@ -105,7 +107,15 @@ export async function hashMediaFile(path: string): Promise<string> {
 }
 
 export function readFileHead(path: string, max = 256 * 1024): Uint8Array {
-	const buf = readFileSync(path);
-	if (buf.length <= max) return new Uint8Array(buf);
-	return new Uint8Array(buf.subarray(0, max));
+	const size = statSync(path).size;
+	const n = Math.max(0, Math.min(max, size));
+	const buf = Buffer.alloc(n);
+	if (n === 0) return new Uint8Array();
+	const fd = openSync(path, 'r');
+	try {
+		const got = readSync(fd, buf, 0, n, 0);
+		return new Uint8Array(buf.buffer, buf.byteOffset, got);
+	} finally {
+		closeSync(fd);
+	}
 }

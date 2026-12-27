@@ -75,7 +75,23 @@ export type WatchScanResult = {
 	errors: Array<{ path: string; message: string }>;
 };
 
+const scanTail = new Map<string, Promise<WatchScanResult>>();
+
 export async function scanWatchedFolders(profileId: string): Promise<WatchScanResult> {
+	const prev = scanTail.get(profileId);
+	const next = (prev ?? Promise.resolve()).then(
+		() => scanWatchedFoldersOnce(profileId),
+		() => scanWatchedFoldersOnce(profileId)
+	);
+	scanTail.set(profileId, next);
+	try {
+		return await next;
+	} finally {
+		if (scanTail.get(profileId) === next) scanTail.delete(profileId);
+	}
+}
+
+async function scanWatchedFoldersOnce(profileId: string): Promise<WatchScanResult> {
 	const folders = listWatchedFolders(profileId);
 	const known = listSourcePathsAndHashes(profileId);
 	const knownPaths = new Set(known.paths);

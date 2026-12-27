@@ -32,10 +32,9 @@ import { resolveProfileFromCookies } from '$lib/server/profileContext';
 import type { MediaType } from '$lib/types';
 import { isMediaSortBy, isMediaSortDir } from '$lib/media/sort';
 import { parseMediaListLimit, parseMediaListOffset } from '$lib/media/page';
-import { asFiniteNumber, own, ownNumber, ownString, readJsonObject, stringList } from '$lib/parse';
-
-const VIDEO_EXT = new Set(['mp4', 'm4v', 'mov', 'webm', 'mkv', 'avi']);
-const IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'heic']);
+import { asFiniteNumber, own, ownNumber, ownString, stringList } from '$lib/parse';
+import { guessMimeFromPath, mediaTypeFromPath } from '$lib/server/mediaFiles';
+import { readJsonBody } from '$lib/server/readJsonBody';
 
 function requireProfile(cookies: Parameters<RequestHandler>[0]['cookies']) {
 	const profile = resolveProfileFromCookies(cookies);
@@ -49,32 +48,15 @@ function requireMedia(profileId: string, id: string) {
 	return item;
 }
 
-function extOf(name: string): string {
-	const i = name.lastIndexOf('.');
-	return i >= 0 ? name.slice(i + 1).toLowerCase() : '';
-}
-
 function mediaTypeFrom(mime: string, filename: string): MediaType | null {
 	if (mime.startsWith('image/')) return 'image';
 	if (mime.startsWith('video/')) return 'video';
-	const ext = extOf(filename);
-	if (IMAGE_EXT.has(ext)) return 'image';
-	if (VIDEO_EXT.has(ext)) return 'video';
-	return null;
+	return mediaTypeFromPath(filename);
 }
 
 function guessMime(mime: string, filename: string, mediaType: MediaType): string {
 	if (mime && mime !== 'application/octet-stream') return mime;
-	const ext = extOf(filename);
-	if (mediaType === 'video') {
-		if (ext === 'webm') return 'video/webm';
-		if (ext === 'mov') return 'video/quicktime';
-		return 'video/mp4';
-	}
-	if (ext === 'png') return 'image/png';
-	if (ext === 'webp') return 'image/webp';
-	if (ext === 'gif') return 'image/gif';
-	return 'image/jpeg';
+	return guessMimeFromPath(filename, mediaType);
 }
 
 function parseAlbumId(raw: string | null | undefined): string | null {
@@ -165,7 +147,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 	const contentType = request.headers.get('content-type') ?? '';
 
 	if (contentType.includes('application/json')) {
-		const body = await readJsonObject(request);
+		const body = await readJsonBody(request);
 		const action = ownString(body ?? {}, 'action');
 
 		if (action === 'lookup-names') {
@@ -283,8 +265,8 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 			mimeType: guessMime(file.type, file.name, mediaType),
 			mediaType,
 			albumId,
-			width: widthRaw ? Number(widthRaw) : null,
-			height: heightRaw ? Number(heightRaw) : null,
+			width: parseDimension(widthRaw),
+			height: parseDimension(heightRaw),
 			duration,
 			contentLength: file.size,
 			// SAFETY: File.stream() is a WHATWG ReadableStream; Node fromWeb accepts that contract.
@@ -301,7 +283,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 
 export const PATCH: RequestHandler = async ({ request, cookies }) => {
 	const profile = requireProfile(cookies);
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const action = body ? ownString(body, 'action') : null;
 
 	if (action === 'rename') {
@@ -464,7 +446,7 @@ export const PATCH: RequestHandler = async ({ request, cookies }) => {
 
 export const DELETE: RequestHandler = async ({ request, cookies }) => {
 	const profile = requireProfile(cookies);
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const ids = stringList(body ? own(body, 'ids') : undefined);
 	if (!ids.length) throw error(400, 'At least one media id is required');
 	const permanent = body ? own(body, 'permanent') === true : false;

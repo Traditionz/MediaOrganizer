@@ -65,7 +65,7 @@ export function zipLocalHeader(name: Uint8Array, crc: number, size: number): Uin
 	const view = new DataView(buf.buffer);
 	u32(view, 0, 0x04034b50);
 	u16(view, 4, 20);
-	u16(view, 6, 0);
+	u16(view, 6, 0x0800);
 	u16(view, 8, 0);
 	u16(view, 10, 0);
 	u16(view, 12, 0);
@@ -89,7 +89,7 @@ export function zipCentralHeader(
 	u32(view, 0, 0x02014b50);
 	u16(view, 4, 20);
 	u16(view, 6, 20);
-	u16(view, 8, 0);
+	u16(view, 8, 0x0800);
 	u16(view, 10, 0);
 	u16(view, 12, 0);
 	u16(view, 14, 0);

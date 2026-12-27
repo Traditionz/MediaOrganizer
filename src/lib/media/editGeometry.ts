@@ -14,6 +14,21 @@ export function rotateSize(width: number, height: number, degrees: RotateDegrees
 	return { width: height, height: width };
 }
 
+/** EXIF orientations 5–8 swap the stored pixel axes relative to how the photo displays. */
+export function orientationSwapsAxes(orientation: number | undefined): boolean {
+	return orientation === 5 || orientation === 6 || orientation === 7 || orientation === 8;
+}
+
+export function orientedPixelSize(
+	width: number | null,
+	height: number | null,
+	orientation: number | undefined
+): { width: number | null; height: number | null } {
+	if (width == null || height == null) return { width, height };
+	if (!orientationSwapsAxes(orientation)) return { width, height };
+	return { width: height, height: width };
+}
+
 export type PixelCrop = {
 	left: number;
 	top: number;

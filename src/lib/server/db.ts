@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { asPlainObject, type JsonObject, type JsonValue } from '$lib/parse';
 import * as schema from './schema';
-import { decryptName, ensureEncryptedName, nameLookupKey } from './nameCrypto';
+import { ensureEncryptedName, nameLookupKey, tryDecryptName } from './nameCrypto';
 import {
 	DATA_DIR,
 	PROFILES_DIR,
@@ -232,7 +232,8 @@ function migrateEncryptedNames(sqlite: Database.Database) {
 	const updateAlbum = sqlite.prepare('UPDATE albums SET name = ?, name_key = ? WHERE id = ?');
 	sqlite.transaction(() => {
 		for (const row of albumRows) {
-			const plain = decryptName(row.name);
+			const plain = tryDecryptName(row.name);
+			if (plain == null) continue;
 			const cipher = ensureEncryptedName(row.name);
 			const key = nameLookupKey(plain);
 			if (cipher !== row.name || row.name_key !== key) {
@@ -254,7 +255,8 @@ function migrateEncryptedNames(sqlite: Database.Database) {
 	// One transaction: a large library otherwise pays one fsync per renamed row.
 	sqlite.transaction(() => {
 		for (const row of mediaRows) {
-			const plain = decryptName(row.original_name);
+			const plain = tryDecryptName(row.original_name);
+			if (plain == null) continue;
 			const cipher = ensureEncryptedName(row.original_name);
 			const key = nameLookupKey(plain);
 			if (cipher !== row.original_name || row.name_key !== key) {
@@ -280,6 +282,13 @@ export function getProfileDb(profileId: string): ProfileDb {
 	const db = drizzle(sqlite, { schema });
 	profileDbCache.set(profileId, { sqlite, db });
 	return db;
+}
+
+/** Flush WAL so a copied `media.db` includes the latest commits. */
+export function checkpointProfileWal(profileId: string): void {
+	getProfileDb(profileId);
+	const cached = profileDbCache.get(profileId);
+	cached?.sqlite.pragma('wal_checkpoint(TRUNCATE)');
 }
 
 export function closeProfileDb(profileId: string): void {
