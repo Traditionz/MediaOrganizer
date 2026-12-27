@@ -91,7 +91,9 @@ export class UiState {
 	errorMessage = $state('');
 	convertResultMessage = $state('');
 	fileInput = $state<HTMLInputElement | undefined>();
-	clipboard = $state<{ ids: string[]; mode: 'copy' | 'cut' } | null>(null);
+	clipboard = $state<{ ids: string[]; mode: 'copy' | 'cut'; sourceAlbum: string | null } | null>(
+		null
+	);
 	contextMenu = $state<ContextMenuState>({
 		open: false,
 		x: 0,
@@ -407,8 +409,8 @@ export class UiState {
 		this.onPageHide();
 	}
 
-	setClipboard(ids: string[], mode: 'copy' | 'cut') {
-		this.clipboard = { ids: [...ids], mode };
+	setClipboard(ids: string[], mode: 'copy' | 'cut', sourceAlbum: string | null = null) {
+		this.clipboard = { ids: [...ids], mode, sourceAlbum };
 	}
 
 	syncPreview(items: readonly MediaItem[]) {

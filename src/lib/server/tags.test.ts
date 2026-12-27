@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { destroyProfileStorage, newId } from '$lib/server/db';
-import { resetNameCryptoKeyCache } from '$lib/server/nameCrypto';
+import { eq } from 'drizzle-orm';
+import { destroyProfileStorage, getProfileDb, newId } from '$lib/server/db';
+import {
+	NAME_CIPHER_PREFIX,
+	UNREADABLE_NAME,
+	resetNameCryptoKeyCache
+} from '$lib/server/nameCrypto';
+import { tags } from '$lib/server/schema';
 import { insertMediaFromStream, listMedia } from '$lib/server/media';
 import { tagFilterIds } from '$lib/media/libraryNav';
 import {
@@ -75,5 +81,15 @@ describe('tags', () => {
 		assignTags(profileId, [], tag.id);
 		deleteTag(profileId, tag.id);
 		expect(listTags(profileId).some((t) => t.id === tag.id)).toBe(false);
+	});
+
+	test('listTags survives corrupt encrypted names', () => {
+		const tag = createTag(profileId, 'Keep');
+		const db = getProfileDb(profileId);
+		db.update(tags)
+			.set({ name: `${NAME_CIPHER_PREFIX}not-valid` })
+			.where(eq(tags.id, tag.id))
+			.run();
+		expect(listTags(profileId).find((row) => row.id === tag.id)?.name).toBe(UNREADABLE_NAME);
 	});
 });

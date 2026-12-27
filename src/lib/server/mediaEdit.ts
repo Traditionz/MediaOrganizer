@@ -1,7 +1,8 @@
-import { existsSync, renameSync, statSync, unlinkSync } from 'node:fs';
+import { existsSync, statSync, unlinkSync } from 'node:fs';
 import sharp from 'sharp';
 import { clampCrop, isRotateDegrees, rotateSize } from '$lib/media/editGeometry';
 import { filePathForKey, getProfileDb, tmpPathForKey } from './db';
+import { replaceFile } from './fsReplace';
 import { media } from './schema';
 import { eq } from 'drizzle-orm';
 
@@ -34,8 +35,7 @@ function requireRow(profileId: string, id: string) {
 }
 
 function swapFile(tmp: string, dest: string) {
-	if (existsSync(dest)) unlinkSync(dest);
-	renameSync(tmp, dest);
+	replaceFile(tmp, dest);
 }
 
 function clearThumb(profileId: string, thumbnailKey: string | null) {
@@ -57,7 +57,7 @@ export async function rotateMediaImage(
 	const { row, path, db } = requireRow(profileId, id);
 	if (row.mediaType !== 'image') throw new Error('Rotate is only for images');
 	const tmp = tmpPathForKey(profileId, `${id}.rotate.tmp`);
-	await sharp(path, { failOn: 'none' }).rotate(degrees).toFile(tmp);
+	await sharp(path, { failOn: 'none' }).rotate().rotate(degrees).toFile(tmp);
 	swapFile(tmp, path);
 	const size = statSync(path).size;
 	const next = rotateSize(row.width ?? 0, row.height ?? 0, degrees);
@@ -75,7 +75,7 @@ export async function cropMediaImage(
 ): Promise<MediaEditResult> {
 	const { row, path, db } = requireRow(profileId, id);
 	if (row.mediaType !== 'image') throw new Error('Crop is only for images');
-	const meta = await sharp(path, { failOn: 'none' }).metadata();
+	const meta = await sharp(path, { failOn: 'none' }).rotate().metadata();
 	const imageWidth = meta.width ?? row.width ?? 0;
 	const imageHeight = meta.height ?? row.height ?? 0;
 	const box = clampCrop(
@@ -90,6 +90,7 @@ export async function cropMediaImage(
 	if (!box) throw new Error('Invalid crop');
 	const tmp = tmpPathForKey(profileId, `${id}.crop.tmp`);
 	await sharp(path, { failOn: 'none' })
+		.rotate()
 		.extract({ left: box.left, top: box.top, width: box.width, height: box.height })
 		.toFile(tmp);
 	swapFile(tmp, path);

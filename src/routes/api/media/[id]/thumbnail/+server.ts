@@ -64,12 +64,23 @@ export const GET: RequestHandler = async ({ params, cookies }) => {
 			headers: {
 				'Content-Type': thumb.mime,
 				'Content-Length': String(size),
-				'Cache-Control': 'private, max-age=86400'
+				'Cache-Control': 'private, max-age=0, must-revalidate'
 			}
 		});
-	} catch {
-		return new Response('Thumbnail not found', {
-			status: 404,
+	} catch (err) {
+		const message = err instanceof Error ? err.message : 'Thumbnail failed';
+		if (
+			message.includes('ENOENT') ||
+			message.includes('not found') ||
+			message.includes('missing')
+		) {
+			return new Response('Thumbnail not found', {
+				status: 404,
+				headers: { 'Cache-Control': 'no-store' }
+			});
+		}
+		return new Response('Thumbnail failed', {
+			status: 500,
 			headers: { 'Cache-Control': 'no-store' }
 		});
 	}

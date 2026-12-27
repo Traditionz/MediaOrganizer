@@ -13,6 +13,7 @@ import {
 	readJsonObject,
 	stringList,
 	tagOf,
+	InvalidJsonError,
 	type JsonObject,
 	type JsonValue
 } from '$lib/parse';
@@ -66,6 +67,15 @@ describe('parse', () => {
 			body: JSON.stringify({ ok: true })
 		});
 		expect(await readJsonObject(request)).toEqual({ ok: true } as JsonObject);
+	});
+
+	test('readJsonObject throws InvalidJsonError for malformed JSON', async () => {
+		const request = new Request('https://example.com', {
+			method: 'POST',
+			body: '{',
+			headers: { 'Content-Type': 'application/json' }
+		});
+		await expect(readJsonObject(request)).rejects.toBeInstanceOf(InvalidJsonError);
 	});
 
 	test('event helpers narrow event targets', () => {

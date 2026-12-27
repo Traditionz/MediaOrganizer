@@ -5,6 +5,7 @@ import { DuplicateContentError, insertMediaFromStream } from './media';
 import {
 	assertMediaFolder,
 	guessMimeFromPath,
+	importSourcePath,
 	listMediaFiles,
 	mediaTypeFromPath
 } from './mediaFiles';
@@ -49,7 +50,7 @@ export async function importMediaFromFolder(
 				duration: null,
 				contentLength: size,
 				body: createReadStream(filePath),
-				sourcePath: originalName,
+				sourcePath: importSourcePath(root, filePath),
 				skipDuplicateHash: true
 			});
 			imported.push(item);

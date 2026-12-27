@@ -3,7 +3,8 @@ import {
 	cancelAv1Work,
 	isAv1Cancelled,
 	parseFfmpegDurationSeconds,
-	resetAv1Cancel
+	resetAv1Cancel,
+	skipCompressResult
 } from '$lib/server/compress';
 import { parseFfmpegCreationTime, parseFfmpegGps } from '$lib/server/ffmpegParse';
 
@@ -18,6 +19,30 @@ describe('av1 cancel flags', () => {
 		expect(isAv1Cancelled()).toBe(true);
 		resetAv1Cancel();
 		expect(isAv1Cancelled()).toBe(false);
+	});
+});
+
+describe('skipCompressResult', () => {
+	test('keeps the original mime and extension unless overridden', () => {
+		const skipped = skipCompressResult('/tmp/a.jpg', 'image', 100, 'AVIF not smaller', 10, 10);
+		expect(skipped.ok).toBe(true);
+		expect(skipped.skipped).toBe(true);
+		expect(skipped.mimeType).toBe('image/jpeg');
+		expect(skipped.ext).toBe('.jpg');
+		expect(skipped.newSize).toBe(100);
+
+		const avif = skipCompressResult(
+			'/tmp/a.jpg',
+			'image',
+			100,
+			'Already AVIF',
+			10,
+			10,
+			'image/avif',
+			'.avif'
+		);
+		expect(avif.mimeType).toBe('image/avif');
+		expect(avif.ext).toBe('.avif');
 	});
 });
 

@@ -21,6 +21,11 @@ describe('zip format', () => {
 		const local = zipLocalHeader(name, 1, 2);
 		expect(local[0]).toBe(0x50);
 		expect(local.length).toBe(30 + name.length);
+		const utfName = zipNameBytes('写真.jpg');
+		const utfLocal = zipLocalHeader(utfName, 1, 2);
+		const utfCentral = zipCentralHeader(utfName, 1, 2, 0);
+		expect(utfLocal[6] | (utfLocal[7] << 8)).toBe(0x0800);
+		expect(utfCentral[8] | (utfCentral[9] << 8)).toBe(0x0800);
 		const central = zipCentralHeader(name, 1, 2, 0);
 		expect(central.length).toBe(46 + name.length);
 		const eocd = zipEocd(1, central.length, local.length + 2);

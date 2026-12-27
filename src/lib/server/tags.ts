@@ -1,7 +1,7 @@
 import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 import type { MediaTag, Tag, TagKind } from '$lib/types';
 import { chunked, getProfileDb, isUniqueConstraintError, newId } from './db';
-import { decryptName, decryptStoredName, encryptName, nameLookupKey } from './nameCrypto';
+import { decryptStoredName, encryptName, nameLookupKey } from './nameCrypto';
 import { media, mediaTags, tags } from './schema';
 
 function normalizeCreated(iso: string): string {
@@ -36,7 +36,7 @@ export function listTags(profileId: string): Tag[] {
 	return rows
 		.map((row) => ({
 			id: row.id,
-			name: decryptName(row.name),
+			name: decryptStoredName(row.name),
 			kind: parseKind(row.kind),
 			created_at: normalizeCreated(row.createdAt),
 			media_count: counts.get(row.id) ?? 0

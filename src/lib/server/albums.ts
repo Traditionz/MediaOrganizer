@@ -2,7 +2,7 @@ import { count, eq, isNull } from 'drizzle-orm';
 import type { Album } from '$lib/types';
 import { nextDuplicateAlbumName } from '$lib/albumNaming.js';
 import { getProfileDb, isUniqueConstraintError, newId } from './db';
-import { decryptName, encryptName, nameLookupKey } from './nameCrypto';
+import { decryptStoredName, encryptName, nameLookupKey } from './nameCrypto';
 import { albumMedia, albums, media } from './schema';
 
 function normalizeCreated(iso: string): string {
@@ -32,7 +32,7 @@ export function listAlbums(profileId: string): Album[] {
 	return rows
 		.map((row) => ({
 			id: row.id,
-			name: decryptName(row.name),
+			name: decryptStoredName(row.name),
 			created_at: normalizeCreated(row.createdAt),
 			media_count: counts.get(row.id) ?? 0
 		}))

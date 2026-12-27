@@ -399,7 +399,7 @@
 		tabindex="-1"
 	>
 		<div class="slide-host">
-			{#key item.id}
+			{#key `${item.id}:${item.size}`}
 				<div
 					class="slide-stage"
 					in:fly={flyIn}
@@ -410,7 +410,7 @@
 						<div class="frame relative inline-flex" data-lightbox-frame>
 							<img
 								{@attach attachImageDwell}
-								src={`/api/media/${item.id}`}
+								src={`/api/media/${item.id}?s=${item.size}`}
 								alt={item.original_name}
 								width={fit.w}
 								height={fit.h}

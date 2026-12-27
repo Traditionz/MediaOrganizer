@@ -10,7 +10,8 @@ import {
 	unassignTags
 } from '$lib/server/tags';
 import { getMediaByIds } from '$lib/server/media';
-import { own, ownString, readJsonObject, stringList } from '$lib/parse';
+import { own, ownString, stringList } from '$lib/parse';
+import { readJsonBody } from '$lib/server/readJsonBody';
 
 function requireProfile(cookies: Parameters<RequestHandler>[0]['cookies']) {
 	const profile = resolveProfileFromCookies(cookies);
@@ -29,7 +30,7 @@ export const GET: RequestHandler = async ({ cookies }) => {
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
 	const profile = requireProfile(cookies);
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const action = body ? ownString(body, 'action') : null;
 
 	if (action === 'assign' || action === 'unassign') {
@@ -63,7 +64,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 
 export const PATCH: RequestHandler = async ({ request, cookies }) => {
 	const profile = requireProfile(cookies);
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const id = body ? (ownString(body, 'id') ?? '') : '';
 	if (!id) throw error(400, 'Tag id is required');
 	const name = body ? ownString(body, 'name') : null;
@@ -82,7 +83,7 @@ export const PATCH: RequestHandler = async ({ request, cookies }) => {
 
 export const DELETE: RequestHandler = async ({ request, cookies }) => {
 	const profile = requireProfile(cookies);
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const id = body ? (ownString(body, 'id') ?? '') : '';
 	if (!id) throw error(400, 'Tag id is required');
 	deleteTag(profile.id, id);

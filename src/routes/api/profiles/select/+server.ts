@@ -2,10 +2,11 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { unlockProfile } from '$lib/server/profiles';
 import { setProfileCookie } from '$lib/server/profileContext';
-import { ownString, readJsonObject } from '$lib/parse';
+import { ownString } from '$lib/parse';
+import { readJsonBody } from '$lib/server/readJsonBody';
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const id = body ? (ownString(body, 'id') ?? '') : '';
 	const passcode = body ? (ownString(body, 'passcode') ?? '') : '';
 	if (!id) throw error(400, 'Profile id is required');

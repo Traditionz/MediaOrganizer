@@ -208,3 +208,71 @@ export function parseImportedMedia(payload: JsonValue | undefined): MediaItem[] 
 	if (!bag) return parseMediaItems(payload);
 	return parseMediaItems(own(bag, 'imported'));
 }
+
+export function parseFolderImportSkippedCount(payload: JsonValue | undefined): number {
+	const bag = asPlainObject(payload);
+	if (!bag) return 0;
+	const skipped = own(bag, 'skipped');
+	if (Array.isArray(skipped)) return skipped.length;
+	return asFiniteNumber(skipped) ?? 0;
+}
+
+export function parseFolderImportErrors(payload: JsonValue | undefined): string[] {
+	const bag = asPlainObject(payload);
+	if (!bag) return [];
+	const errors = own(bag, 'errors');
+	if (!Array.isArray(errors)) return [];
+	const out: string[] = [];
+	for (const entry of errors) {
+		const errBag = asPlainObject(entry);
+		if (!errBag) continue;
+		const message = ownString(errBag, 'message');
+		const path = ownString(errBag, 'path');
+		if (message && path) out.push(`${path}: ${message}`);
+		else if (message) out.push(message);
+	}
+	return out;
+}
+
+export function folderImportSummary(imported: number, skipped: number, errorCount: number): string {
+	const bits = [
+		imported === 1 ? 'Imported 1 file from folder.' : `Imported ${imported} files from folder.`
+	];
+	if (skipped > 0) bits.push(skipped === 1 ? '1 skipped.' : `${skipped} skipped.`);
+	if (errorCount > 0) bits.push(errorCount === 1 ? '1 failed.' : `${errorCount} failed.`);
+	return bits.join(' ');
+}
+
+export function watchedImportSummary(
+	imported: number,
+	skipped: number,
+	errorCount: number
+): string {
+	const bits = [
+		imported === 1
+			? 'Watched folder imported 1 file.'
+			: `Watched folder imported ${imported} files.`
+	];
+	if (skipped > 0) bits.push(skipped === 1 ? '1 skipped.' : `${skipped} skipped.`);
+	if (errorCount > 0) bits.push(errorCount === 1 ? '1 failed.' : `${errorCount} failed.`);
+	return bits.join(' ');
+}
+
+export function cutPasteAlbumOps(
+	sourceAlbum: string | null,
+	destAlbum: string | null
+): { addTo: string | null; removeFrom: string | null } {
+	return {
+		addTo: destAlbum,
+		removeFrom: sourceAlbum && sourceAlbum !== destAlbum ? sourceAlbum : null
+	};
+}
+
+export function deletedIdsFromResponse(
+	ok: boolean,
+	requested: readonly string[],
+	parsed: readonly string[]
+): string[] | null {
+	if (!ok) return null;
+	return parsed.length ? [...parsed] : [...requested];
+}

@@ -3,6 +3,7 @@ import {
 	evenThumbEdge,
 	galleryStillSrc,
 	nextThumbEpoch,
+	galleryOriginalUrl,
 	galleryThumbUrl,
 	isCurrentThumbSrc,
 	isImagePreviewByteSizeOk,
@@ -89,6 +90,9 @@ describe('media thumbnail helpers', () => {
 	test('galleryThumbUrl is the single thumb route', () => {
 		expect(galleryThumbUrl('abc', 3)).toBe('/api/media/abc/thumbnail?v=3');
 		expect(galleryThumbUrl('abc', Number.NaN)).toBe('/api/media/abc/thumbnail?v=0');
+		expect(galleryThumbUrl('abc', 3, 99)).toBe('/api/media/abc/thumbnail?v=3&s=99');
+		expect(galleryOriginalUrl('abc', 99)).toBe('/api/media/abc?s=99');
+		expect(galleryOriginalUrl('abc')).toBe('/api/media/abc');
 	});
 
 	test('previewFfmpegScale uses an even capped edge', () => {

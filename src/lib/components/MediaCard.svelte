@@ -9,6 +9,7 @@
 	import { MEDIA_IDS_MIME } from '$lib/mediaDropTargets';
 	import { formatViewCount } from '$lib/media/views';
 	import {
+		galleryOriginalUrl,
 		galleryStillSrc,
 		galleryThumbUrl,
 		isCurrentThumbSrc,
@@ -49,11 +50,11 @@
 	// Context lookups only work during init; the thumbnail job runs later.
 	const { library } = getAppState();
 
-	const originalSrc = $derived(`/api/media/${item.id}`);
+	const originalSrc = $derived(galleryOriginalUrl(item.id, item.size));
 	let thumbEpoch = $state(0);
 	let failedSrc = $state<string | null>(null);
 	let loadedSrc = $state<string | null>(null);
-	const thumbSrc = $derived(galleryThumbUrl(item.id, thumbEpoch));
+	const thumbSrc = $derived(galleryThumbUrl(item.id, thumbEpoch, item.size));
 	const stillSrc = $derived(galleryStillSrc(thumbSrc, failedSrc, originalSrc));
 	const albumLabel = $derived.by(() => {
 		const names = item.album_names;
@@ -321,8 +322,10 @@
 	{/if}
 
 	<div
-		class="mo-media-chip absolute inset-x-0 bottom-0 rounded-none border-x-0 border-b-0 px-2.5 py-2 opacity-0 transition-opacity group-hover:opacity-100"
-		class:opacity-100={selected}
+		class={[
+			'mo-media-chip absolute inset-x-0 bottom-0 rounded-none border-x-0 border-b-0 px-2.5 py-2 opacity-0 transition-opacity group-hover:opacity-100',
+			{ 'opacity-100': selected }
+		]}
 	>
 		<p class="flex items-center gap-1 truncate text-xs font-medium">
 			{#if onfavorite}
@@ -361,8 +364,10 @@
 
 	{#if durationLabel}
 		<span
-			class="mo-media-chip pointer-events-none absolute right-2 bottom-2 z-10 rounded-md px-1.5 py-0.5 text-[11px] leading-none font-medium tabular-nums group-hover:opacity-0"
-			class:opacity-0={selected}
+			class={[
+				'mo-media-chip pointer-events-none absolute right-2 bottom-2 z-10 rounded-md px-1.5 py-0.5 text-[11px] leading-none font-medium tabular-nums group-hover:opacity-0',
+				{ 'opacity-0': selected }
+			]}
 		>
 			{durationLabel}
 		</span>

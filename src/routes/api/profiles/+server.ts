@@ -14,7 +14,8 @@ import {
 	setProfileCookie
 } from '$lib/server/profileContext';
 import { PROFILE_COOKIE } from '$lib/server/db';
-import { asFiniteNumber, asString, own, ownString, readJsonObject } from '$lib/parse';
+import { asFiniteNumber, asString, own, ownString } from '$lib/parse';
+import { readJsonBody } from '$lib/server/readJsonBody';
 
 export const GET: RequestHandler = async ({ cookies }) => {
 	const profiles = listProfiles();
@@ -23,7 +24,7 @@ export const GET: RequestHandler = async ({ cookies }) => {
 };
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const name = (body ? ownString(body, 'name') : null)?.trim() ?? '';
 	const passcodeRaw = body ? ownString(body, 'passcode') : null;
 	const passcode = passcodeRaw?.trim() ? passcodeRaw : null;
@@ -42,7 +43,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 };
 
 export const PATCH: RequestHandler = async ({ request, cookies }) => {
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const id = body ? (ownString(body, 'id') ?? '') : '';
 	if (!id) throw error(400, 'Profile id is required');
 
@@ -66,7 +67,7 @@ export const PATCH: RequestHandler = async ({ request, cookies }) => {
 };
 
 export const DELETE: RequestHandler = async ({ request, cookies }) => {
-	const body = await readJsonObject(request);
+	const body = await readJsonBody(request);
 	const id = body ? (ownString(body, 'id') ?? '') : '';
 	const confirmName = body ? (ownString(body, 'confirmName') ?? '') : '';
 	const confirmMediaCount = body ? asFiniteNumber(own(body, 'confirmMediaCount')) : null;
@@ -74,8 +75,8 @@ export const DELETE: RequestHandler = async ({ request, cookies }) => {
 
 	const existing = getProfile(id);
 	if (!existing) throw error(404, 'Profile not found');
-	// A passcode profile can only be deleted from a session that unlocked it.
-	if (existing.has_passcode && resolveProfileFromCookies(cookies)?.id !== id) {
+	// Only the unlocked/active profile can be deleted from this session.
+	if (resolveProfileFromCookies(cookies)?.id !== id) {
 		throw error(403, 'Unlock this profile before deleting it');
 	}
 

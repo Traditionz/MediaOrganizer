@@ -223,7 +223,9 @@ describe('UiState', () => {
 		expect(ui.contextMenu.open).toBe(false);
 
 		ui.setClipboard(['m1'], 'cut');
-		expect(ui.clipboard).toEqual({ ids: ['m1'], mode: 'cut' });
+		expect(ui.clipboard).toEqual({ ids: ['m1'], mode: 'cut', sourceAlbum: null });
+		ui.setClipboard(['m1'], 'cut', 'a1');
+		expect(ui.clipboard).toEqual({ ids: ['m1'], mode: 'cut', sourceAlbum: 'a1' });
 
 		ui.preview = testMedia({ original_name: 'old.jpg' });
 		ui.syncPreview([]);

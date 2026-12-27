@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
+import type { MediaType } from '$lib/types';
+import { guessMimeFromPath } from './mediaFiles';
 import ffmpegPath from 'ffmpeg-static';
 import sharp from 'sharp';
 import { renameWithExt } from '$lib/compressNaming.js';
@@ -119,6 +121,30 @@ export async function probeVideoDuration(path: string): Promise<number | null> {
 	return info?.duration ?? null;
 }
 
+export function skipCompressResult(
+	inputPath: string,
+	mediaType: MediaType,
+	originalSize: number,
+	reason: string,
+	width: number | null,
+	height: number | null,
+	mimeType?: string,
+	ext?: string
+): CompressResult {
+	const fallbackExt = extname(inputPath).toLowerCase() || (mediaType === 'video' ? '.mp4' : '.jpg');
+	return {
+		ok: true,
+		skipped: true,
+		reason,
+		originalSize,
+		newSize: originalSize,
+		mimeType: mimeType ?? guessMimeFromPath(inputPath, mediaType),
+		ext: ext ?? fallbackExt,
+		width,
+		height
+	};
+}
+
 /**
  * Re-encode H.264/H.265/etc. to AV1 (libaom) in an MP4 container.
  * Replaces the file only when the result is meaningfully smaller.
@@ -132,17 +158,14 @@ export async function compressVideoToAv1(
 	const info = await probeVideo(inputPath);
 
 	if (info?.codec === 'av1' || info?.codec === 'av01') {
-		return {
-			ok: true,
-			skipped: true,
-			reason: 'Already AV1',
+		return skipCompressResult(
+			inputPath,
+			'video',
 			originalSize,
-			newSize: originalSize,
-			mimeType: 'video/mp4',
-			ext: '.mp4',
-			width: info.width || null,
-			height: info.height || null
-		};
+			'Already AV1',
+			info.width || null,
+			info.height || null
+		);
 	}
 
 	const outPath = compressTempPath(inputPath, '.av1.tmp.mp4');
@@ -183,23 +206,26 @@ export async function compressVideoToAv1(
 		const newSize = statSync(outPath).size;
 		if (newSize >= originalSize * 0.98) {
 			unlinkSync(outPath);
-			return {
-				ok: true,
-				skipped: true,
-				reason: 'AV1 not smaller',
+			return skipCompressResult(
+				inputPath,
+				'video',
 				originalSize,
-				newSize: originalSize,
-				mimeType: 'video/mp4',
-				ext: '.mp4',
-				width: info?.width || null,
-				height: info?.height || null
-			};
+				'AV1 not smaller',
+				info?.width || null,
+				info?.height || null
+			);
+		}
+
+		const playable = await probeVideo(outPath);
+		if (!playable?.codec) {
+			unlinkSync(outPath);
+			throw new Error('Compressed video is not playable');
 		}
 
 		// rename replaces the target in one step; unlinking first could lose the original.
 		renameSync(outPath, inputPath);
 
-		const dims = await probeVideo(inputPath);
+		const dims = playable;
 		return {
 			ok: true,
 			originalSize,
@@ -226,17 +252,16 @@ export async function compressImageToAvif(inputPath: string): Promise<CompressRe
 
 	// HEIC is also `heif`; only an AV1-coded HEIF is really AVIF.
 	if (meta.format === 'heif' && meta.compression === 'av1') {
-		return {
-			ok: true,
-			skipped: true,
-			reason: 'Already AVIF',
+		return skipCompressResult(
+			inputPath,
+			'image',
 			originalSize,
-			newSize: originalSize,
-			mimeType: 'image/avif',
-			ext: '.avif',
-			width: meta.width ?? null,
-			height: meta.height ?? null
-		};
+			'Already AVIF',
+			meta.width ?? null,
+			meta.height ?? null,
+			'image/avif',
+			'.avif'
+		);
 	}
 
 	const outPath = compressTempPath(inputPath, '.avif.tmp');
@@ -250,17 +275,14 @@ export async function compressImageToAvif(inputPath: string): Promise<CompressRe
 		const newSize = statSync(outPath).size;
 		if (newSize >= originalSize * 0.98) {
 			unlinkSync(outPath);
-			return {
-				ok: true,
-				skipped: true,
-				reason: 'AVIF not smaller',
+			return skipCompressResult(
+				inputPath,
+				'image',
 				originalSize,
-				newSize: originalSize,
-				mimeType: 'image/avif',
-				ext: '.avif',
-				width: meta.width ?? null,
-				height: meta.height ?? null
-			};
+				'AVIF not smaller',
+				meta.width ?? null,
+				meta.height ?? null
+			);
 		}
 
 		// rename replaces the target in one step; unlinking first could lose the original.

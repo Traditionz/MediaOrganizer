@@ -89,6 +89,15 @@ describe('health and export urls', () => {
 		expect(
 			formatLibraryHealth({ mediaCount: 2, totalBytes: 10, missingCount: 0, backedUp: true })
 		).toContain('Backup copy saved');
+		expect(
+			formatLibraryHealth({
+				mediaCount: 2,
+				totalBytes: 10,
+				missingCount: 0,
+				sizeMismatchCount: 1,
+				backedUp: false
+			})
+		).toContain('1 size mismatch');
 	});
 
 	test('builds export hrefs', () => {

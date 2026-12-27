@@ -50,16 +50,38 @@ describe('folderImport', () => {
 		writeFileSync(join(dir, 'shot.webp'), 'webp-bytes');
 		writeFileSync(join(dir, 'shot.gif'), 'gif-bytes');
 		writeFileSync(join(dir, 'shot.avif'), 'avif-bytes');
+		writeFileSync(join(dir, 'shot.bmp'), 'bmp-bytes');
+		writeFileSync(join(dir, 'shot.heic'), 'heic-bytes');
 		writeFileSync(join(dir, 'notes.txt'), 'skip');
 		writeFileSync(join(dir, 'nested', 'x.jpg'), 'jpg-bytes');
+		mkdirSync(join(dir, 'Archive'), { recursive: true });
+		writeFileSync(join(dir, 'Archive', 'x.jpg'), 'other-jpg-bytes');
 
 		const first = await importMediaFromFolder(profileId, dir);
 		expect(first.imported.map((item) => item.original_name).sort()).toEqual(
-			['shot.avif', 'shot.gif', 'shot.png', 'shot.webp', 'x.jpg'].sort()
+			[
+				'shot.avif',
+				'shot.bmp',
+				'shot.gif',
+				'shot.heic',
+				'shot.png',
+				'shot.webp',
+				'x.jpg',
+				'x.jpg'
+			].sort()
 		);
 		expect(first.imported.find((item) => item.original_name === 'shot.png')?.mime_type).toBe(
 			'image/png'
 		);
+		expect(first.imported.find((item) => item.original_name === 'shot.bmp')?.mime_type).toBe(
+			'image/bmp'
+		);
+		expect(first.imported.find((item) => item.original_name === 'shot.heic')?.mime_type).toBe(
+			'image/heic'
+		);
+		const sourcePaths = first.imported.map((item) => item.source_path).sort();
+		expect(sourcePaths).toContain('nested/x.jpg');
+		expect(sourcePaths).toContain('Archive/x.jpg');
 		// Fake video bytes fail ffmpeg validity and are reported, not imported.
 		expect(first.errors.map((err) => basename(err.path)).sort()).toEqual(
 			['clip.mov', 'clip.mp4', 'clip.webm'].sort()
