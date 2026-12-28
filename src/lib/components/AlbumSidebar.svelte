@@ -678,7 +678,7 @@
 				<Badge variant="secondary" class="mo-count-pill ml-auto">{unassignedCount}</Badge>
 			</Button>
 
-			<div class="border-border/80 mt-2 rounded-xl border p-1">
+			<div class="border-border/80 mt-2 border-y py-1">
 				<div
 					class={[
 						'album-drop-row rounded-lg',

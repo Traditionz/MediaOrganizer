@@ -164,6 +164,18 @@
 			inset 0 -1px 0 var(--border),
 			0 10px 28px color-mix(in oklch, black 12%, transparent);
 	}
+	.mo-selection-bar [data-slot='button'] {
+		transition-property: color, background-color, border-color, box-shadow;
+	}
+	.mo-selection-bar [data-slot='button']:not(:disabled) {
+		opacity: 1;
+	}
+	[data-slot='checkbox'][data-state='unchecked'] {
+		background-color: transparent;
+	}
+	.dark [data-slot='checkbox'][data-state='unchecked'] {
+		background-color: color-mix(in oklch, var(--input) 30%, transparent);
+	}
 	.mo-media-chip {
 		background: color-mix(in oklch, black 48%, transparent);
 		color: white;

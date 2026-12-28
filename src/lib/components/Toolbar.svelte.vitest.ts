@@ -314,6 +314,9 @@ describe('Toolbar', () => {
 		await openFilters();
 		await expect.element(page.getByText('Reset filters')).toBeVisible();
 		expect(document.querySelector('[data-slot="filter-count"]')?.textContent?.trim()).toBe('1');
+		const videosBox = page.getByRole('checkbox', { name: 'Videos' });
+		await expect.element(videosBox).toHaveAttribute('data-state', 'unchecked');
+		await expect.element(videosBox).toHaveAttribute('aria-checked', 'false');
 		const boxes = page.getByRole('checkbox');
 		await boxes.nth(0).click();
 		await boxes.nth(1).click();

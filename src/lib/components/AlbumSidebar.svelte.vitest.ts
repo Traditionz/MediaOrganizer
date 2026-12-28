@@ -50,6 +50,7 @@ describe('AlbumSidebar', () => {
 		});
 		await expect.element(page.getByRole('button', { name: /All media/ })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: /Favorites/ })).toBeVisible();
+		expect(document.querySelector('nav .rounded-xl.border.p-1')).toBeNull();
 		await expect.element(page.getByRole('button', { name: /Trip/ })).toBeVisible();
 		const trigger = page.getByRole('button', { name: /Pat/ });
 		await expect.element(trigger).toBeVisible();

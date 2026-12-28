@@ -78,7 +78,11 @@ test.describe('gallery-first studio screenshots', () => {
 			await expect(hovered.locator('.mo-media-scrim')).toHaveCSS('opacity', '0');
 
 			await openFilters(page);
-			await page.getByRole('checkbox', { name: 'Videos' }).click();
+			const videos = page.getByRole('checkbox', { name: 'Videos' });
+			await videos.click();
+			await expect(videos).toHaveAttribute('data-state', 'unchecked');
+			await expect(videos).toHaveAttribute('aria-checked', 'false');
+			await expect(videos).toHaveCSS('opacity', '1');
 			await expect(page.getByRole('button', { name: 'Reset filters' })).toBeVisible();
 			await expect(page.locator('[data-slot="filter-count"]')).toHaveText('1');
 			await expect(page.locator('[data-slot="popover-content"]')).toHaveCSS('opacity', '1');
@@ -90,6 +94,18 @@ test.describe('gallery-first studio screenshots', () => {
 			await enterSelectMode(page);
 			await mediaCards(page).first().click();
 			await expect(page.getByText('1 selected')).toBeVisible();
+			const bar = page.locator('.mo-selection-bar');
+			for (const name of [
+				'Albums…',
+				'People…',
+				'Favorite',
+				'Export zip',
+				'Move to trash'
+			] as const) {
+				const action = bar.getByRole('button', { name });
+				await expect(action).toBeEnabled();
+				await expect(action).toHaveCSS('opacity', '1');
+			}
 			await shot(page, `gallery_selection_${theme}`);
 			await exitSelectMode(page);
 		}

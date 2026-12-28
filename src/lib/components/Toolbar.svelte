@@ -120,6 +120,9 @@
 	);
 	const filtersActive = $derived(filterCount > 0);
 	const showLibraryMenu = $derived(Boolean(onexport || onhealth));
+	const selectionActionClass =
+		'text-foreground enabled:opacity-100 transition-colors dark:bg-background/80';
+	const selectionDangerClass = 'enabled:opacity-100 transition-colors';
 
 	function asBool(v: boolean | 'indeterminate'): boolean {
 		return v === true;
@@ -149,18 +152,38 @@
 				{selectedCount} selected
 			</Badge>
 			{#if trashMode}
-				<Button size="sm" disabled={!selectedCount} onclick={() => onrestore?.()}>Restore</Button>
-				<Button size="sm" variant="destructive" disabled={!selectedCount} onclick={ondelete}>
+				<Button
+					size="sm"
+					class={selectionActionClass}
+					disabled={!selectedCount}
+					onclick={() => onrestore?.()}
+				>
+					Restore
+				</Button>
+				<Button
+					size="sm"
+					variant="destructive"
+					class={selectionDangerClass}
+					disabled={!selectedCount}
+					onclick={ondelete}
+				>
 					Delete forever
 				</Button>
 			{:else}
-				<Button size="sm" variant="outline" disabled={!selectedCount} onclick={onopenAlbumPicker}>
+				<Button
+					size="sm"
+					variant="outline"
+					class={selectionActionClass}
+					disabled={!selectedCount}
+					onclick={onopenAlbumPicker}
+				>
 					Albums…
 				</Button>
 				{#if onopenPeoplePicker}
 					<Button
 						size="sm"
 						variant="outline"
+						class={selectionActionClass}
 						disabled={!selectedCount}
 						onclick={onopenPeoplePicker}
 					>
@@ -171,6 +194,7 @@
 					<Button
 						size="sm"
 						variant="secondary"
+						class={selectionActionClass}
 						disabled={!selectedCount}
 						onclick={() => onfavorite()}
 					>
@@ -179,11 +203,23 @@
 					</Button>
 				{/if}
 				{#if onexport}
-					<Button size="sm" variant="outline" disabled={!selectedCount} onclick={() => onexport()}>
+					<Button
+						size="sm"
+						variant="outline"
+						class={selectionActionClass}
+						disabled={!selectedCount}
+						onclick={() => onexport()}
+					>
 						Export zip
 					</Button>
 				{/if}
-				<Button size="sm" variant="destructive" disabled={!selectedCount} onclick={ondelete}>
+				<Button
+					size="sm"
+					variant="destructive"
+					class={selectionDangerClass}
+					disabled={!selectedCount}
+					onclick={ondelete}
+				>
 					Move to trash
 				</Button>
 			{/if}
