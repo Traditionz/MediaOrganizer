@@ -42,7 +42,11 @@
 		watchedImportSummary
 	} from '$lib/library/mutationHandlers';
 	import { invertUndo, type UndoAction } from '$lib/media/undo';
-	import { resolveLibraryHotkey, nextGridSelectionId } from '$lib/media/libraryHotkeys';
+	import {
+		isLibraryHotkeyReservedTarget,
+		nextGridSelectionId,
+		resolveLibraryHotkey
+	} from '$lib/media/libraryHotkeys';
 	import {
 		hasTagFilter,
 		isSpecialLibraryFilter,
@@ -1168,10 +1172,7 @@
 		const action = resolveLibraryHotkey(
 			{ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey },
 			{
-				inputFocused: Boolean(
-					target &&
-					(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-				),
+				inputFocused: isLibraryHotkeyReservedTarget(target),
 				blocked: Boolean(
 					ui.albumPicker.open ||
 					ui.peoplePicker.open ||
@@ -1547,7 +1548,7 @@
 	/>
 {:else if library.activeProfile}
 	<div
-		class="bg-muted text-foreground flex h-screen"
+		class="bg-background text-foreground flex h-screen"
 		ondragenter={onDragEnter}
 		ondragover={onDragOver}
 		ondragleave={onDragLeave}
@@ -1713,10 +1714,10 @@
 									strokeWidth={1.25}
 									aria-hidden="true"
 								/>
-								<p class="text-foreground text-lg font-medium tracking-tight">
+								<p class="text-foreground text-xl font-semibold tracking-tight">
 									{emptyLibraryHeadline(prefs.searchQuery, library.activeAlbum)}
 								</p>
-								<p class="text-muted-foreground mt-1.5 max-w-sm text-sm leading-relaxed">
+								<p class="text-muted-foreground mt-2 max-w-sm text-sm leading-relaxed">
 									{emptyLibraryDetail(prefs.searchQuery, library.activeAlbum)}
 								</p>
 							{/if}

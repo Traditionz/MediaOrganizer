@@ -11,7 +11,7 @@ describe('GroupHeading', () => {
 		expect(heading?.textContent).toContain('September');
 		expect(heading?.textContent).toContain('2026');
 		expect(heading?.textContent).toContain('12');
-		expect(heading?.querySelector('[data-slot="badge"]')?.className).toContain('text-lg');
+		expect(heading?.querySelector('[data-slot="badge"]')?.className).toContain('text-sm');
 		expect(heading?.querySelectorAll('[data-slot="badge"]').length).toBe(1);
 		expect(heading?.querySelector('[data-slot="separator"]')).toBeNull();
 		expect(document.querySelector('h3')).toBeNull();

@@ -2,7 +2,6 @@
 	import type { MediaItem } from '$lib/types';
 	import Eye from '@lucide/svelte/icons/eye';
 	import Play from '@lucide/svelte/icons/play';
-	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
 	import { beginMediaDrag, endInternalDrag, setCompactMediaDragImage } from '$lib/dragSession';
@@ -259,7 +258,11 @@
 				{@attach revealIfDecoded}
 				src={stillSrc}
 				alt={item.original_name}
-				class={['h-full w-full object-cover', !stillReady && 'opacity-0']}
+				class={[
+					'h-full w-full object-cover',
+					'motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.02]',
+					!stillReady && 'opacity-0'
+				]}
 				draggable="false"
 				onload={onStillLoad}
 				onerror={item.media_type === 'image' ? onImageError : onPosterError}
@@ -267,8 +270,10 @@
 		{/if}
 		{#if item.media_type !== 'image'}
 			<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-				<span class="mo-media-chip flex h-10 w-10 items-center justify-center rounded-full shadow">
-					<Play class="ml-0.5 h-5 w-5" fill="currentColor" />
+				<span
+					class="mo-media-play flex size-8 items-center justify-center rounded-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-110"
+				>
+					<Play class="ml-0.5 size-3.5" fill="currentColor" />
 				</span>
 			</div>
 		{/if}
@@ -286,24 +291,17 @@
 		{/if}
 	</div>
 
-	<div class="absolute top-2 right-2 z-10 flex items-center gap-1">
-		{#if item.favorite === true}
-			<span
-				class="mo-favorite-badge pointer-events-none flex items-center justify-center rounded-full p-1.5"
-				aria-label="Favorited"
-			>
-				<Heart class="mo-favorite-icon size-4" aria-hidden="true" />
-			</span>
-		{/if}
+	{#if item.favorite === true}
 		<span
-			class="mo-media-chip pointer-events-none flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] leading-none font-medium tabular-nums"
-			title={formatViewCount(item.view_count)}
-			aria-label={formatViewCount(item.view_count)}
+			class={[
+				'mo-favorite-badge pointer-events-none absolute top-2 right-2 z-10 flex items-center justify-center rounded-full p-1.5 transition-opacity duration-200 ease-out group-hover:opacity-0',
+				{ 'opacity-0': selected }
+			]}
+			aria-label="Favorited"
 		>
-			<Eye class="size-3" />
-			{formatViewCount(item.view_count)}
+			<Heart class="mo-favorite-icon size-3.5" aria-hidden="true" />
 		</span>
-	</div>
+	{/if}
 
 	{#if showCheckbox}
 		<div class="absolute top-2 left-2 z-10">
@@ -323,15 +321,15 @@
 
 	<div
 		class={[
-			'mo-media-chip absolute inset-x-0 bottom-0 rounded-none border-x-0 border-b-0 px-2.5 py-2 opacity-0 transition-opacity group-hover:opacity-100',
+			'mo-media-scrim pointer-events-none absolute inset-x-0 bottom-0 px-2.5 pt-8 pb-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100',
 			{ 'opacity-100': selected }
 		]}
 	>
-		<p class="flex items-center gap-1 truncate text-xs font-medium">
+		<p class="flex items-center gap-1 truncate text-xs font-medium text-white">
 			{#if onfavorite}
 				<button
 					type="button"
-					class="pointer-events-auto relative z-10 shrink-0"
+					class="pointer-events-auto relative z-10 shrink-0 rounded-full p-0.5 text-white/90 hover:text-white"
 					aria-label={item.favorite === true ? 'Unfavorite' : 'Favorite'}
 					aria-pressed={item.favorite === true}
 					onpointerdown={(e) => e.stopPropagation()}
@@ -341,45 +339,46 @@
 					}}
 				>
 					<Heart
-						class={['size-3', item.favorite === true ? 'mo-favorite-icon' : null]}
+						class={['size-3.5', item.favorite === true ? 'mo-favorite-icon' : null]}
 						aria-hidden="true"
 					/>
 				</button>
 			{:else if item.favorite}
-				<Heart class="mo-favorite-icon size-3 shrink-0" aria-hidden="true" />
+				<Heart class="mo-favorite-icon size-3.5 shrink-0" aria-hidden="true" />
 			{/if}
 			<span class="min-w-0 truncate">{item.original_name}</span>
 		</p>
-		<div class="mt-1 flex items-center justify-between gap-2 text-[10px] text-white/70">
-			{#if albumLabel}
-				<Badge variant="secondary" class="max-w-[70%] truncate" title={albumTitle}>
-					<span class="truncate">{albumLabel}</span>
-				</Badge>
-			{:else}
-				<span></span>
-			{/if}
-			<span>{formatDate(mediaDateIso(item))}</span>
+		<div class="mt-1 flex items-center justify-between gap-2 text-[10px] text-white/75">
+			<div class="flex min-w-0 items-center gap-1.5">
+				{#if albumLabel}
+					<span
+						class="max-w-[70%] truncate rounded-full bg-white/15 px-2 py-0.5 text-[10px] leading-none text-white/90"
+						title={albumTitle}
+					>
+						{albumLabel}
+					</span>
+				{/if}
+				<span
+					class="inline-flex shrink-0 items-center gap-0.5 tabular-nums"
+					title={formatViewCount(item.view_count)}
+					aria-label={formatViewCount(item.view_count)}
+				>
+					<Eye class="size-3" />
+					{formatViewCount(item.view_count)}
+				</span>
+			</div>
+			<span class="shrink-0 tabular-nums">{formatDate(mediaDateIso(item))}</span>
 		</div>
 	</div>
 
 	{#if durationLabel}
 		<span
 			class={[
-				'mo-media-chip pointer-events-none absolute right-2 bottom-2 z-10 rounded-md px-1.5 py-0.5 text-[11px] leading-none font-medium tabular-nums group-hover:opacity-0',
+				'mo-media-duration pointer-events-none absolute right-2 bottom-2 z-10 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-medium tabular-nums transition-opacity duration-200 group-hover:opacity-0',
 				{ 'opacity-0': selected }
 			]}
 		>
 			{durationLabel}
 		</span>
-	{/if}
-
-	{#if !showCheckbox && albumLabel}
-		<Badge
-			variant="secondary"
-			class="absolute top-2 left-2 max-w-[75%] truncate shadow-sm"
-			title={albumTitle}
-		>
-			{albumLabel}
-		</Badge>
 	{/if}
 </div>

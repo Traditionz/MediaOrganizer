@@ -52,7 +52,9 @@ describe('MediaCard', () => {
 			load: testLoad(),
 			props: { item: testMedia() }
 		});
-		await expect.element(page.getByText('Trip').first()).toBeVisible();
+		expect(document.body.textContent).toContain('shot.jpg');
+		expect(document.body.textContent).toContain('Trip');
+		expect(document.querySelector('.mo-media-scrim')).toBeTruthy();
 	});
 
 	test('shows checkbox when selected', async () => {
@@ -76,6 +78,8 @@ describe('MediaCard', () => {
 		});
 		await page.getByRole('button', { name: 'Favorite' }).click();
 		expect(fav).toEqual({ id: 'v1', favorite: true });
+		expect(document.querySelector('.mo-media-duration')?.textContent?.trim()).toBe('0:12');
+		expect(document.querySelector('.mo-media-play')).toBeTruthy();
 	});
 
 	test('unfavorite from a favorited item', async () => {
@@ -111,14 +115,15 @@ describe('MediaCard', () => {
 		await expect.element(page.getByLabelText('Favorited')).toBeVisible();
 	});
 
-	test('selected favorite keeps badge and drops gold ring', async () => {
+	test('selected favorite hides rest badge and drops gold ring', async () => {
 		await renderWithApp(MediaCard, {
 			load: testLoad(),
 			props: { item: testMedia({ favorite: true, has_thumbnail: true }), selected: true }
 		});
 		expect(card()?.classList.contains('mo-media-favorite')).toBe(false);
-		expect(document.querySelector('.mo-favorite-badge')).toBeTruthy();
-		await expect.element(page.getByLabelText('Favorited')).toBeVisible();
+		const badge = document.querySelector('.mo-favorite-badge');
+		expect(badge).toBeTruthy();
+		expect(badge?.classList.contains('opacity-0')).toBe(true);
 	});
 
 	test('unfavorited card has no favorite badge', async () => {
@@ -162,7 +167,7 @@ describe('MediaCard', () => {
 			load: testLoad(),
 			props: { item: testMedia({ album_names: ['Trip', 'Beach'], has_thumbnail: true }) }
 		});
-		await expect.element(page.getByText('Trip +1').first()).toBeVisible();
+		expect(document.body.textContent).toContain('Trip +1');
 		expect(document.querySelector('[title="Trip, Beach"]')).toBeTruthy();
 		await screen.rerender({
 			componentProps: { item: testMedia({ album_names: [], has_thumbnail: true }) }
@@ -174,12 +179,13 @@ describe('MediaCard', () => {
 		expect(document.body.textContent?.includes('Trip')).toBe(false);
 	});
 
-	test('album chip moves into the footer when the checkbox shows', async () => {
+	test('album chip lives in the hover scrim even when the checkbox shows', async () => {
 		await renderWithApp(MediaCard, {
 			load: testLoad(),
 			props: { item: testMedia({ has_thumbnail: true }), selectMode: true }
 		});
 		expect(document.querySelectorAll('[title="Trip"]')).toHaveLength(1);
+		expect(document.querySelector('.mo-media-scrim [title="Trip"]')).toBeTruthy();
 	});
 
 	test('keyboard Enter and Space activate; other keys do not', async () => {

@@ -162,6 +162,13 @@ describe('AlbumSidebar', () => {
 		await albumBox.fill('');
 		const trip = albumDropRow('Trip');
 		expect(trip).toBeTruthy();
+		document.querySelector<HTMLButtonElement>('[aria-label="Rename album"]')?.click();
+		await expect.element(page.getByRole('textbox', { name: 'Rename' })).toBeVisible();
+		page
+			.getByRole('textbox', { name: 'Rename' })
+			.element()
+			.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await expect.element(page.getByRole('button', { name: /Trip/ })).toBeVisible();
 		trip?.querySelector<HTMLElement>('[role="button"]')?.click();
 		expect(selected.at(-1)).toBe('a1');
 		trip
@@ -566,6 +573,19 @@ describe('AlbumSidebar', () => {
 				}
 			})
 		});
+
+		await page.getByRole('button', { name: 'Rename person Ada' }).click();
+		await expect.element(page.getByRole('textbox', { name: 'Rename' })).toBeVisible();
+		page
+			.getByRole('textbox', { name: 'Rename' })
+			.element()
+			.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await page.getByRole('button', { name: 'Rename tag night' }).click();
+		await expect.element(page.getByRole('textbox', { name: 'Rename' })).toBeVisible();
+		page
+			.getByRole('textbox', { name: 'Rename' })
+			.element()
+			.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
 		const personRow = page.getByRole('button', { name: 'Ada 0' }).element().closest('div.group');
 		personRow?.dispatchEvent(

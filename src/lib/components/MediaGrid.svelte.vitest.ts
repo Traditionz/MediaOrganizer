@@ -62,7 +62,7 @@ describe('MediaGrid', () => {
 		expect(january?.textContent).toContain('January');
 		expect(january?.textContent).toContain('2026');
 		expect(january?.className).toContain('w-fit');
-		expect(january?.querySelector('[data-slot="badge"]')?.className).toContain('text-lg');
+		expect(january?.querySelector('[data-slot="badge"]')?.className).toContain('text-sm');
 		expect(january?.querySelectorAll('[data-slot="badge"]').length).toBe(1);
 		expect(january?.querySelector('[data-slot="separator"]')).toBeNull();
 		expect(document.querySelector('[data-media-layout="timeline"]')).toBeTruthy();

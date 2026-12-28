@@ -3,6 +3,7 @@
 	import Folder from '@lucide/svelte/icons/folder';
 	import Images from '@lucide/svelte/icons/images';
 	import Inbox from '@lucide/svelte/icons/inbox';
+	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -535,8 +536,8 @@
 <aside
 	class="mo-app-chrome border-sidebar-border flex h-full w-[var(--media-sidebar-width)] shrink-0 flex-col border-r"
 >
-	<div class="border-border border-b px-4 py-5">
-		<p class="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">Library</p>
+	<div class="border-border border-b px-4 py-4">
+		<p class="mo-section-label">Library</p>
 		<Button
 			type="button"
 			variant="ghost"
@@ -655,15 +656,12 @@
 			<Button
 				type="button"
 				variant="ghost"
-				class={[
-					'w-full justify-start gap-2 font-medium',
-					activeAlbum === 'all' && 'bg-accent text-accent-foreground'
-				]}
+				class={['w-full justify-start gap-2 font-medium', activeAlbum === 'all' && 'mo-nav-active']}
 				onclick={() => onselect('all')}
 			>
 				<Images class="h-5 w-5" />
 				All media
-				<Badge variant="secondary" class="ml-auto">{totalCount}</Badge>
+				<Badge variant="secondary" class="mo-count-pill ml-auto">{totalCount}</Badge>
 			</Button>
 
 			<Button
@@ -671,20 +669,20 @@
 				variant="ghost"
 				class={[
 					'mt-1 w-full justify-start gap-2 font-medium',
-					activeAlbum === null && 'bg-accent text-accent-foreground'
+					activeAlbum === null && 'mo-nav-active'
 				]}
 				onclick={() => onselect(null)}
 			>
 				<Inbox class="h-5 w-5" />
 				Unassigned
-				<Badge variant="secondary" class="ml-auto">{unassignedCount}</Badge>
+				<Badge variant="secondary" class="mo-count-pill ml-auto">{unassignedCount}</Badge>
 			</Button>
 
-			<div class="border-border mt-2 rounded-lg border p-1">
+			<div class="border-border/80 mt-2 rounded-xl border p-1">
 				<div
 					class={[
 						'album-drop-row rounded-lg',
-						activeAlbum === 'favorites' && 'bg-accent text-accent-foreground',
+						activeAlbum === 'favorites' && 'mo-nav-active',
 						dropHighlight('favorites')
 					]}
 					ondragenter={(e) => onDragOverTarget(e, 'favorites', 'copy')}
@@ -707,13 +705,15 @@
 					>
 						<Heart class="mo-favorite-icon h-5 w-5 shrink-0" />
 						Favorites
-						<Badge variant="secondary" class="ml-auto shrink-0">{favoritesCount}</Badge>
+						<Badge variant="secondary" class="mo-count-pill ml-auto shrink-0"
+							>{favoritesCount}</Badge
+						>
 					</div>
 				</div>
 				<div
 					class={[
 						'album-drop-row mt-0.5 rounded-lg',
-						activeAlbum === 'trash' && 'bg-accent text-accent-foreground',
+						activeAlbum === 'trash' && 'mo-nav-active',
 						dropHighlight('trash')
 					]}
 					ondragenter={(e) => onDragOverTarget(e, 'trash', 'move')}
@@ -736,7 +736,7 @@
 					>
 						<Trash2 class="h-5 w-5 shrink-0" />
 						Trash
-						<Badge variant="secondary" class="ml-auto shrink-0">{trashCount}</Badge>
+						<Badge variant="secondary" class="mo-count-pill ml-auto shrink-0">{trashCount}</Badge>
 					</div>
 				</div>
 			</div>
@@ -746,7 +746,7 @@
 				variant="ghost"
 				class={[
 					'mt-1 w-full justify-start gap-2 font-medium',
-					activeAlbum === 'recent' && 'bg-accent text-accent-foreground'
+					activeAlbum === 'recent' && 'mo-nav-active'
 				]}
 				onclick={() => onselect('recent')}
 			>
@@ -758,7 +758,7 @@
 				variant="ghost"
 				class={[
 					'mt-1 w-full justify-start gap-2 font-medium',
-					activeAlbum === 'untagged' && 'bg-accent text-accent-foreground'
+					activeAlbum === 'untagged' && 'mo-nav-active'
 				]}
 				onclick={() => onselect('untagged')}
 			>
@@ -770,7 +770,7 @@
 				variant="ghost"
 				class={[
 					'mt-1 w-full justify-start gap-2 font-medium',
-					activeAlbum === 'map' && 'bg-accent text-accent-foreground'
+					activeAlbum === 'map' && 'mo-nav-active'
 				]}
 				onclick={() => onselect('map')}
 			>
@@ -782,7 +782,7 @@
 				variant="ghost"
 				class={[
 					'mt-1 w-full justify-start gap-2 font-medium',
-					activeAlbum === 'duplicates' && 'bg-accent text-accent-foreground'
+					activeAlbum === 'duplicates' && 'mo-nav-active'
 				]}
 				onclick={() => onselect('duplicates')}
 			>
@@ -790,10 +790,8 @@
 				Duplicates
 			</Button>
 
-			<div class="mt-4 mb-2 rounded-lg px-2 py-1">
-				<span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase"
-					>People</span
-				>
+			<div class="mt-5 mb-2 px-2">
+				<span class="mo-section-label">People</span>
 			</div>
 			<form
 				class="mb-2"
@@ -815,7 +813,7 @@
 						<div
 							class={[
 								'album-drop-row group flex items-center gap-0.5 rounded-lg',
-								hasTagFilter(activeAlbum, person.id) && 'bg-accent text-accent-foreground',
+								hasTagFilter(activeAlbum, person.id) && 'mo-nav-active',
 								dropHighlight(person.id)
 							]}
 							ondragenter={(e) => onDragOverTarget(e, person.id)}
@@ -860,14 +858,31 @@
 								>
 									<User class="h-4 w-4" />
 									<span class="truncate">{person.name}</span>
-									<Badge variant="secondary" class="ml-auto">{person.media_count ?? 0}</Badge>
+									<Badge variant="secondary" class="mo-count-pill ml-auto"
+										>{person.media_count ?? 0}</Badge
+									>
 								</Button>
+								{#if onrenameTag}
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-xs"
+										class="album-drop-hit opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+										aria-label={`Rename person ${person.name}`}
+										onclick={(e) => {
+											e.stopPropagation();
+											startRename(person);
+										}}
+									>
+										<Pencil class="h-4 w-4" />
+									</Button>
+								{/if}
 								{#if ondeleteTag}
 									<Button
 										type="button"
 										variant="ghost"
 										size="icon-xs"
-										class="album-drop-hit opacity-0 group-hover:opacity-100"
+										class="album-drop-hit opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
 										aria-label={`Delete person ${person.name}`}
 										onclick={() => ondeleteTag(person.id)}
 									>
@@ -880,9 +895,8 @@
 				{/each}
 			</ul>
 
-			<div class="mt-2 mb-2 rounded-lg px-2 py-1">
-				<span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Tags</span
-				>
+			<div class="mt-5 mb-2 px-2">
+				<span class="mo-section-label">Tags</span>
 			</div>
 			<form
 				class="mb-2"
@@ -899,7 +913,7 @@
 						<div
 							class={[
 								'album-drop-row group flex items-center gap-0.5 rounded-lg',
-								hasTagFilter(activeAlbum, tag.id) && 'bg-accent text-accent-foreground',
+								hasTagFilter(activeAlbum, tag.id) && 'mo-nav-active',
 								dropHighlight(tag.id)
 							]}
 							ondragenter={(e) => onDragOverTarget(e, tag.id)}
@@ -944,14 +958,31 @@
 								>
 									<TagIcon class="h-4 w-4" />
 									<span class="truncate">{tag.name}</span>
-									<Badge variant="secondary" class="ml-auto">{tag.media_count ?? 0}</Badge>
+									<Badge variant="secondary" class="mo-count-pill ml-auto"
+										>{tag.media_count ?? 0}</Badge
+									>
 								</Button>
+								{#if onrenameTag}
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-xs"
+										class="album-drop-hit opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+										aria-label={`Rename tag ${tag.name}`}
+										onclick={(e) => {
+											e.stopPropagation();
+											startRename(tag);
+										}}
+									>
+										<Pencil class="h-4 w-4" />
+									</Button>
+								{/if}
 								{#if ondeleteTag}
 									<Button
 										type="button"
 										variant="ghost"
 										size="icon-xs"
-										class="album-drop-hit opacity-0 group-hover:opacity-100"
+										class="album-drop-hit opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
 										aria-label={`Delete tag ${tag.name}`}
 										onclick={() => ondeleteTag(tag.id)}
 									>
@@ -964,10 +995,8 @@
 				{/each}
 			</ul>
 
-			<div class="mt-4 mb-2 rounded-lg px-2 py-1">
-				<span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase"
-					>Albums</span
-				>
+			<div class="mt-5 mb-2 px-2">
+				<span class="mo-section-label">Albums</span>
 			</div>
 
 			<form
@@ -997,7 +1026,7 @@
 						<div
 							class={[
 								'album-drop-row group flex items-center gap-0.5 rounded-lg',
-								activeAlbum === album.id && 'bg-accent text-accent-foreground',
+								activeAlbum === album.id && 'mo-nav-active',
 								dropHighlight(album.id)
 							]}
 							ondragenter={(e) => onDragOverTarget(e, album.id)}
@@ -1049,17 +1078,33 @@
 								>
 									<Folder class="h-4 w-4 shrink-0" />
 									<span class="truncate">{album.name}</span>
-									<Badge variant="secondary" class="ml-auto shrink-0"
+									<Badge variant="secondary" class="mo-count-pill ml-auto shrink-0"
 										>{album.media_count ?? 0}</Badge
 									>
 								</div>
 							{/if}
 
+							{#if renamingId !== album.id}
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									class="album-drop-hit opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+									aria-label="Rename album"
+									title="Rename album"
+									onclick={(e) => {
+										e.stopPropagation();
+										startRename(album);
+									}}
+								>
+									<Pencil class="h-4 w-4" />
+								</Button>
+							{/if}
 							<Button
 								type="button"
 								variant="ghost"
 								size="icon-xs"
-								class="album-drop-hit opacity-0 group-hover:opacity-100"
+								class="album-drop-hit opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
 								aria-label="Delete album"
 								title="Delete album"
 								onclick={(e) => {
