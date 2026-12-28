@@ -4,6 +4,7 @@ import {
 	emptyLibraryCopy,
 	fixtures,
 	mediaCards,
+	openFilters,
 	openProfileGate,
 	uniqueName,
 	uploadFiles,
@@ -32,6 +33,7 @@ test.describe('preferences', () => {
 	});
 
 	test('upload settings group is visible', async ({ page }) => {
+		await openFilters(page);
 		await expect(page.getByRole('group', { name: 'Upload settings' })).toBeVisible();
 		await expect(page.getByText('Warn duplicates')).toBeVisible();
 	});
@@ -40,8 +42,10 @@ test.describe('preferences', () => {
 		await uploadFiles(page, fixtures.photoA);
 		await waitForUploadIdle(page);
 		await expect(mediaCards(page)).toHaveCount(1);
+		await openFilters(page);
 		await page.getByRole('checkbox', { name: 'Pictures' }).click();
 		await expect(emptyLibraryCopy(page)).toBeVisible();
+		await openFilters(page);
 		await page.getByRole('checkbox', { name: 'Pictures' }).click();
 		await expect(mediaCards(page)).toHaveCount(1);
 	});

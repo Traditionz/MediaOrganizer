@@ -243,15 +243,15 @@ describe('AlbumSidebar edges', () => {
 		];
 		for (const [view, el] of views) {
 			await screen.rerender({ activeAlbum: view });
-			expect(el()?.className).toContain('bg-accent');
+			expect(el()?.className).toContain('mo-nav-active');
 		}
 		await screen.rerender({ activeAlbum: 'tag:t1,t2' });
 		expect(page.getByRole('button', { name: /Ada/ }).element().parentElement?.className).toContain(
-			'bg-accent'
+			'mo-nav-active'
 		);
 		expect(
 			page.getByRole('button', { name: /night/ }).element().parentElement?.className
-		).toContain('bg-accent');
+		).toContain('mo-nav-active');
 	});
 
 	test('context menu empties when its album disappears', async () => {

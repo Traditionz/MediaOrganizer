@@ -302,7 +302,7 @@
 		</div>
 		{#if showInfo}
 			<div
-				class="mo-media-chip pointer-events-auto absolute top-16 right-3 left-3 z-40 max-h-[min(60vh,calc(100%-4rem))] overflow-auto rounded-lg px-3 py-2.5 text-left text-[11px] leading-5 text-white/90 sm:right-auto sm:max-w-sm"
+				class="mo-media-chip pointer-events-auto absolute top-16 right-3 left-3 z-40 max-h-[min(60vh,calc(100%-4rem))] overflow-auto rounded-xl px-3 py-2.5 text-left text-[11px] leading-5 text-white/90 sm:right-auto sm:max-w-sm"
 			>
 				<CopyableText class="block">
 					<dl class="space-y-1.5">
@@ -391,7 +391,7 @@
 
 {#if item}
 	<div
-		class="lightbox fixed inset-0 z-50 overflow-hidden bg-black/80"
+		class="lightbox fixed inset-0 z-50 overflow-hidden bg-black/85"
 		transition:fade={{ duration: 140 }}
 		role="dialog"
 		aria-modal="true"

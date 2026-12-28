@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { nextGridSelectionId, resolveLibraryHotkey } from './libraryHotkeys';
+import {
+	isLibraryHotkeyReservedTarget,
+	nextGridSelectionId,
+	resolveLibraryHotkey
+} from './libraryHotkeys';
 
 const idle = {
 	inputFocused: false,
@@ -95,6 +99,39 @@ describe('resolveLibraryHotkey', () => {
 			resolveLibraryHotkey({ key: 'ArrowRight', ctrlKey: true, metaKey: false }, idle)
 		).toBeNull();
 		expect(resolveLibraryHotkey({ key: 'k', ctrlKey: false, metaKey: false }, idle)).toBeNull();
+	});
+});
+
+function fakeTarget(opts: {
+	tagName: string;
+	isContentEditable?: boolean;
+	role?: string | null;
+	inSlider?: boolean;
+}): HTMLElement {
+	return {
+		tagName: opts.tagName,
+		isContentEditable: opts.isContentEditable ?? false,
+		getAttribute: (name: string) => (name === 'role' ? (opts.role ?? null) : null),
+		closest: () => (opts.inSlider ? ({} as HTMLElement) : null)
+	} as unknown as HTMLElement;
+}
+
+describe('isLibraryHotkeyReservedTarget', () => {
+	test('reserves fields, sliders, and nested slider thumbs', () => {
+		expect(isLibraryHotkeyReservedTarget(null)).toBe(false);
+		expect(isLibraryHotkeyReservedTarget(fakeTarget({ tagName: 'INPUT' }))).toBe(true);
+		expect(isLibraryHotkeyReservedTarget(fakeTarget({ tagName: 'TEXTAREA' }))).toBe(true);
+		expect(isLibraryHotkeyReservedTarget(fakeTarget({ tagName: 'SELECT' }))).toBe(true);
+		expect(
+			isLibraryHotkeyReservedTarget(fakeTarget({ tagName: 'DIV', isContentEditable: true }))
+		).toBe(true);
+		expect(isLibraryHotkeyReservedTarget(fakeTarget({ tagName: 'DIV', role: 'slider' }))).toBe(
+			true
+		);
+		expect(isLibraryHotkeyReservedTarget(fakeTarget({ tagName: 'SPAN', inSlider: true }))).toBe(
+			true
+		);
+		expect(isLibraryHotkeyReservedTarget(fakeTarget({ tagName: 'DIV' }))).toBe(false);
 	});
 });
 

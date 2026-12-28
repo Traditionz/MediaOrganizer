@@ -23,7 +23,7 @@
 >
 	<Badge
 		variant="secondary"
-		class="h-8 gap-2 rounded-md px-3 text-lg leading-none font-semibold tracking-wide"
+		class="h-8 gap-2 rounded-full px-3 text-sm leading-none font-semibold tracking-tight shadow-sm backdrop-blur-md"
 	>
 		{label}
 		{#if detail}
@@ -31,7 +31,7 @@
 		{/if}
 		{#if count != null}
 			<span
-				class="bg-background text-foreground inline-flex h-5 min-w-5 items-center justify-center rounded-sm px-1.5 text-sm leading-none font-medium tabular-nums"
+				class="bg-background/80 text-muted-foreground inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs leading-none font-medium tabular-nums"
 			>
 				{count}
 			</span>

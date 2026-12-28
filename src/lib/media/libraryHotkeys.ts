@@ -25,6 +25,16 @@ export type LibraryHotkeyContext = {
 	textSelected?: boolean;
 };
 
+/** True when gallery shortcuts should yield to the focused control (fields, sliders). */
+export function isLibraryHotkeyReservedTarget(el: HTMLElement | null): boolean {
+	if (!el) return false;
+	const tag = el.tagName;
+	if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+	if (el.isContentEditable) return true;
+	if (el.getAttribute('role') === 'slider') return true;
+	return Boolean(el.closest('[data-slot="slider"], [role="slider"]'));
+}
+
 export function resolveLibraryHotkey(
 	event: LibraryHotkeyInput,
 	ctx: LibraryHotkeyContext

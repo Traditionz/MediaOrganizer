@@ -100,7 +100,7 @@ export async function selectNav(
 
 export async function uploadFiles(page: Page, files: string | string[]): Promise<void> {
 	const paths = Array.isArray(files) ? files : [files];
-	await page.locator('input[type="file"]').setInputFiles(paths);
+	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles(paths);
 	await expect(mediaCards(page).first()).toBeVisible({ timeout: 30_000 });
 }
 
@@ -110,6 +110,13 @@ export async function waitForUploadIdle(page: Page): Promise<void> {
 		await hide.click();
 	}
 	await expect(page.getByRole('status')).toHaveCount(0, { timeout: 60_000 });
+}
+
+export async function openFilters(page: Page): Promise<void> {
+	const from = page.getByLabel('From date');
+	if (await from.isVisible().catch(() => false)) return;
+	await page.getByRole('button', { name: 'Filters' }).click();
+	await expect(from).toBeVisible();
 }
 
 export async function enterSelectMode(page: Page): Promise<void> {

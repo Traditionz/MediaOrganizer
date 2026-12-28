@@ -47,6 +47,11 @@ function button(name: string | RegExp) {
 	return page.getByRole('button', { name, exact: !(name instanceof RegExp) });
 }
 
+async function openFilters() {
+	await button('Filters').click();
+	await expect.element(page.getByLabelText('From date')).toBeVisible();
+}
+
 describe('Toolbar', () => {
 	test('search, dates, and cols are labeled', async () => {
 		const searches: string[] = [];
@@ -58,11 +63,13 @@ describe('Toolbar', () => {
 			})
 		});
 		await expect.element(page.getByLabelText('Search media')).toBeVisible();
-		await expect.element(page.getByLabelText('From date')).toBeVisible();
-		await expect.element(page.getByLabelText('To date')).toBeVisible();
+		await expect.element(page.getByLabelText('From date')).not.toBeInTheDocument();
 		await expect.element(page.getByText('Cols 4')).toBeVisible();
 		await page.getByLabelText('Search media').fill('beach');
 		expect(searches.at(-1)).toBe('beach');
+		await openFilters();
+		await expect.element(page.getByLabelText('From date')).toBeVisible();
+		await expect.element(page.getByLabelText('To date')).toBeVisible();
 	});
 
 	test('upload click', async () => {
@@ -202,17 +209,41 @@ describe('Toolbar', () => {
 		await expect.element(page.getByRole('status')).toBeInTheDocument();
 		await button('Select').click();
 		await button('Folder').click();
-		await button('Export zip').click();
-		await button('Library health').click();
+		await button('More actions').click();
+		await page.getByRole('menuitem', { name: 'Export zip' }).click();
+		await button('More actions').click();
+		await page.getByRole('menuitem', { name: 'Library health' }).click();
 		expect(calls).toEqual(['select', 'folder', 'export', 'health']);
 		await screen.rerender({
 			uploading: false,
+			onfolderClick: undefined,
+			onexport: () => calls.push('export-only'),
+			onhealth: undefined
+		});
+		await button('More actions').click();
+		await expect.element(page.getByRole('menuitem', { name: 'Export zip' })).toBeVisible();
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Library health' }))
+			.not.toBeInTheDocument();
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await screen.rerender({
+			onexport: undefined,
+			onhealth: () => calls.push('health-only')
+		});
+		await button('More actions').click();
+		await expect.element(page.getByRole('menuitem', { name: 'Library health' })).toBeVisible();
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Export zip' }))
+			.not.toBeInTheDocument();
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await screen.rerender({
 			onfolderClick: undefined,
 			onexport: undefined,
 			onhealth: undefined
 		});
 		await expect.element(page.getByRole('status')).not.toBeInTheDocument();
 		await expect.element(button('Folder')).not.toBeInTheDocument();
+		await expect.element(button('More actions')).not.toBeInTheDocument();
 		await expect.element(button('Export zip')).not.toBeInTheDocument();
 		await expect.element(button('Library health')).not.toBeInTheDocument();
 	});
@@ -280,6 +311,12 @@ describe('Toolbar', () => {
 				ondateTo: (value: string) => tos.push(value)
 			})
 		});
+		await openFilters();
+		await expect.element(page.getByText('Reset filters')).toBeVisible();
+		expect(document.querySelector('[data-slot="filter-count"]')?.textContent?.trim()).toBe('1');
+		const videosBox = page.getByRole('checkbox', { name: 'Videos' });
+		await expect.element(videosBox).toHaveAttribute('data-state', 'unchecked');
+		await expect.element(videosBox).toHaveAttribute('aria-checked', 'false');
 		const boxes = page.getByRole('checkbox');
 		await boxes.nth(0).click();
 		await boxes.nth(1).click();
@@ -291,5 +328,62 @@ describe('Toolbar', () => {
 		await page.getByLabelText('To date').fill('2024-03-04');
 		await expect.poll(() => froms.at(-1)).toBe('2024-01-02');
 		await expect.poll(() => tos.at(-1)).toBe('2024-03-04');
+	});
+
+	test('filter popover reset restores defaults and hides the count', async () => {
+		const images: boolean[] = [];
+		const videos: boolean[] = [];
+		const froms: string[] = [];
+		const tos: string[] = [];
+		const screen = await render(Toolbar, {
+			...toolbarProps({
+				showImages: false,
+				showVideos: false,
+				dateFrom: '2024-01-02',
+				dateTo: '2024-03-04',
+				onshowImages: (value: boolean) => images.push(value),
+				onshowVideos: (value: boolean) => videos.push(value),
+				ondateFrom: (value: string) => froms.push(value),
+				ondateTo: (value: string) => tos.push(value)
+			})
+		});
+		await expect.element(button('Filters')).toBeVisible();
+		expect(document.querySelector('[data-slot="filter-count"]')?.textContent?.trim()).toBe('4');
+		await openFilters();
+		await button('Reset filters').click();
+		expect(images).toEqual([true]);
+		expect(videos).toEqual([true]);
+		expect(froms).toEqual(['']);
+		expect(tos).toEqual(['']);
+		await screen.rerender({
+			showImages: true,
+			showVideos: true,
+			dateFrom: '',
+			dateTo: ''
+		});
+		expect(document.querySelector('[data-slot="filter-count"]')).toBeNull();
+		await expect.element(button('Reset filters')).not.toBeInTheDocument();
+	});
+
+	test('reset skips filters that are already at defaults', async () => {
+		const images: boolean[] = [];
+		const videos: boolean[] = [];
+		const froms: string[] = [];
+		const tos: string[] = [];
+		await render(Toolbar, {
+			...toolbarProps({
+				showVideos: false,
+				onshowImages: (value: boolean) => images.push(value),
+				onshowVideos: (value: boolean) => videos.push(value),
+				ondateFrom: (value: string) => froms.push(value),
+				ondateTo: (value: string) => tos.push(value)
+			})
+		});
+		await openFilters();
+		await button('Reset filters').click();
+		expect(images).toEqual([]);
+		expect(videos).toEqual([true]);
+		expect(froms).toEqual([]);
+		expect(tos).toEqual([]);
 	});
 });

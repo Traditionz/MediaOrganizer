@@ -37,7 +37,9 @@ test.describe('media library', () => {
 	});
 
 	test('rejects unsupported files', async ({ page }) => {
-		await page.locator('input[type="file"]').setInputFiles(fixtures.notMedia);
+		await page
+			.locator('input[type="file"]:not([webkitdirectory])')
+			.setInputFiles(fixtures.notMedia);
 		await expect(page.getByText(/Only image and video files are supported/i)).toBeVisible();
 	});
 
@@ -228,7 +230,7 @@ test.describe('media library', () => {
 	test('warns on duplicate uploads when enabled', async ({ page }) => {
 		await uploadFiles(page, fixtures.photoA);
 		await waitForUploadIdle(page);
-		await page.locator('input[type="file"]').setInputFiles(fixtures.photoA);
+		await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles(fixtures.photoA);
 		const dialog = page.getByRole('dialog');
 		await expect(dialog.getByRole('heading', { name: 'Duplicates found' })).toBeVisible({
 			timeout: 15_000
